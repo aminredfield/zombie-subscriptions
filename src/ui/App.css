@@ -1,0 +1,49 @@
+/* Global reset and tokens are imported here until tokens.css is built out */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --color-bg: #0a0a0f;
+  --color-surface: #12121a;
+  --color-text: #e8e8f0;
+  --color-accent: #7cfc00; /* graveyard green — WCAG AA on --color-bg */
+  --color-muted: #9090a8;
+  --font-sans: system-ui, sans-serif;
+  --font-display: Georgia, serif;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+.graveyard-bg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  gap: 1rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 4rem);
+  color: var(--color-accent);
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.privacy-note {
+  font-size: 1rem;
+  color: var(--color-muted);
+  text-align: center;
+}

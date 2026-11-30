@@ -57,7 +57,12 @@ Sniff the delimiter before parsing. Count occurrences of `,`, `;`, and `\t` on t
 | `DD.MM.YYYY` | `01.09.2026` | Common in Europe |
 | `D MMM YYYY` | `1 Sep 2026` | Some UK banks |
 
-**Disambiguation rule**: if the day field is ever > 12 across the file, the format is unambiguously DD-first. Otherwise, default to `YYYY-MM-DD` → `DD/MM/YYYY` → `MM/DD/YYYY` in that priority order, and document the assumption. Never silently swap day and month.
+**Disambiguation rule**: if any day-position value across the file is > 12, the format is unambiguously DD-first. If the entire file has day-position values ≤ 12, the format remains ambiguous. In that case, **do not pick a default silently** — surface a UI prompt showing one example row read both ways and ask the user to confirm:
+
+> "We couldn't tell if dates are DD/MM or MM/DD. Here is an example:  
+> `01/09/2026` → 1 September 2026 **or** 9 January 2026 — which is correct?"
+
+Parse nothing further until the user answers.
 
 ---
 
@@ -124,7 +129,13 @@ Normalisation steps:
 3. Remove trailing city/country tokens (last 1–2 uppercase tokens after a space if they match a known country code or city list — keep the list short and fictional-brand-safe).
 4. Collapse runs of spaces; trim; title-case.
 
-A descriptor is a **Ghost** if, after normalisation, it is fewer than 4 characters or matches no known word in a small English dictionary check.
+A descriptor is a **Ghost** when, after normalisation, no readable merchant name remains. Specifically, it is a Ghost if the normalised result:
+
+- contains fewer than 3 letters, or
+- is mostly digits or symbols (e.g. `"PP*8837XQ"`, `"PMT 004471"`), or
+- consists of only a processor prefix with no meaningful token after it.
+
+A readable but unfamiliar name such as `"Grimbyte Cloud"` is **not** a Ghost — unfamiliarity alone is not a signal. If the descriptor maps to any entry in the bundled known-merchant map, it is never a Ghost regardless of how noisy the raw string looks.
 
 ---
 

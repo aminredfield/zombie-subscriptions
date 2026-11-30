@@ -72,4 +72,10 @@ The app must never claim knowledge it does not have from a bank statement:
 
 ## No third-party trademarks or logos
 
-No real brand names, service logos, or trademarked terms may appear in the UI, fixtures, screenshots, the demo CSV, or any committed document. Use fictional brand names throughout.
+Real brand names, service logos, and trademarked terms must not appear in:
+
+- the UI
+- the demo statement or any fixture shown in the demo
+- screenshots or docs
+
+**Exception — descriptor normalisation code and its unit tests**: real payment-processor prefixes such as `"PAYPAL *"` or `"SQ *"` may appear in `src/parser/` and co-located test files, because the parser must recognise and strip them from real user statements. These are code-level string literals, not UI text or demo content.
