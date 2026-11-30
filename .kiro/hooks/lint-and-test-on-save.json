@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint and related tests on src save",
+      "trigger": "PostFileSave",
+      "description": "When a .ts or .tsx file under src/ is saved, run ESLint on that file and vitest --related for its tests. Reports pass/fail briefly.",
+      "matcher": "src[/\\\\].*\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hook-lint-and-test.mjs",
+        "timeout": 60
+      }
+    }
+  ]
+}

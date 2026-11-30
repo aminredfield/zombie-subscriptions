@@ -10,51 +10,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { Linter } from 'eslint';
+import { NETWORK_BAN_ENTRIES } from '../../eslint/network-ban.js';
 
-// The same selectors used in eslint.config.js
-const RESTRICTED: { selector: string; message: string }[] = [
-  {
-    selector: "CallExpression[callee.name='fetch']",
-    message: 'fetch() is banned',
-  },
-  {
-    selector:
-      "CallExpression[callee.type='MemberExpression'][callee.property.name='fetch']",
-    message: 'fetch() is banned (window/globalThis/self.fetch)',
-  },
-  {
-    selector: "NewExpression[callee.name='XMLHttpRequest']",
-    message: 'XMLHttpRequest is banned',
-  },
-  {
-    selector:
-      "NewExpression[callee.type='MemberExpression'][callee.property.name='XMLHttpRequest']",
-    message: 'XMLHttpRequest is banned (window.XMLHttpRequest)',
-  },
-  {
-    selector: "NewExpression[callee.name='WebSocket']",
-    message: 'WebSocket is banned',
-  },
-  {
-    selector:
-      "NewExpression[callee.type='MemberExpression'][callee.property.name='WebSocket']",
-    message: 'WebSocket is banned (window.WebSocket)',
-  },
-  {
-    selector: "NewExpression[callee.name='EventSource']",
-    message: 'EventSource is banned',
-  },
-  {
-    selector:
-      "NewExpression[callee.type='MemberExpression'][callee.property.name='EventSource']",
-    message: 'EventSource is banned (window.EventSource)',
-  },
-  {
-    selector:
-      "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']",
-    message: 'navigator.sendBeacon() is banned',
-  },
-];
+// The same selectors used in eslint.config.js — imported from the shared module,
+// so this test fails if the real config changes without updating network-ban.js.
+const RESTRICTED = NETWORK_BAN_ENTRIES as Array<{ selector: string; message: string }>;
 
 function lintCode(code: string): string[] {
   const linter = new Linter({ configType: 'flat' });

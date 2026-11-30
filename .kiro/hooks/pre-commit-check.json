@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Pre-commit check",
+      "trigger": "UserPromptSubmit",
+      "description": "Manual pre-commit gate: checks .gitignore does not ignore .kiro, LICENSE exists, staged CSVs are synthetic, no obvious secrets, then runs lint + test + build + test:csp. Prints a pass/fail list.",
+      "matcher": "pre.commit.check|pre-commit.check",
+      "action": {
+        "type": "command",
+        "command": "node scripts/pre-commit-check.mjs",
+        "timeout": 180
+      }
+    }
+  ]
+}

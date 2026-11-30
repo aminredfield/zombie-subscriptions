@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Full detection suite on parser/detection save",
+      "trigger": "PostFileSave",
+      "description": "When a file under src/parser/ or src/detection/ is saved, run the full unit and property-based test suite. Surfaces fast-check counterexamples prominently.",
+      "matcher": "src[/\\\\](parser|detection)[/\\\\]",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hook-detection-suite.mjs",
+        "timeout": 120
+      }
+    }
+  ]
+}
