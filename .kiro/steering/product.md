@@ -17,13 +17,13 @@ A Halloween-themed browser app that lets anyone find and kill money leaks in the
 
 ## Monster types
 
-| Monster | Definition | Edge cases |
-|---|---|---|
-| **Zombie** | A recurring charge the user marks "not using". | Bank statements carry no usage signal — never infer usage from data. |
-| **Vampire** | The same recurring charge has crept up in price across months. | Amount changes caused solely by currency conversion are **not** Vampires. |
-| **Doppelganger** | Duplicate subscriptions — same service charged more than once. | |
-| **Ghost** | A recurring charge whose merchant descriptor cannot be decoded. | Wording: "Unknown recurring charge — check it." Never claim fraud. |
-| **Trap** | A free trial about to convert to paid. | Source is a pasted signup email or manual entry — **never** inferred from the statement. Exported as an `.ics` reminder. |
+| Monster | Weapon | Definition | Edge cases |
+|---|---|---|---|
+| **Zombie** | 🥈 Silver | A recurring charge the user marks "not using". | Bank statements carry no usage signal — never infer usage from data. |
+| **Vampire** | 🪦 Stake | The same recurring charge has crept up in price across months, in the **original transaction currency**. | If the statement only carries card-currency amounts, show "Amount changed — may be currency conversion" and do **not** classify it as a Vampire. |
+| **Doppelganger** | 🪞 Mirror | Duplicate subscriptions — same service charged more than once. | |
+| **Ghost** | 🧂 Salt | A recurring charge whose merchant descriptor cannot be decoded. | Wording: "Unknown recurring charge — check it." Never claim fraud. |
+| **Trap** | 🗝️ Key | A free trial about to convert to paid. | Source is a pasted signup email or manual entry — **never** inferred from the statement. Exported as an `.ics` reminder. |
 
 A charge can carry more than one monster type (e.g. a Ghost that is also a Vampire).
 
@@ -35,6 +35,8 @@ A charge can carry more than one monster type (e.g. a Ghost that is also a Vampi
 - Cancellation letter template (plain text, user fills placeholders).
 - Dispute template (plain text).
 - "I cancelled it" → monster turns to dust, Saved counter increments.
+
+**Saved per year** counts only killed monsters, annualised by interval: weekly × 52, monthly × 12, yearly × 1. Tamed monsters (answered "Yes, I still use it") are never counted.
 
 ---
 

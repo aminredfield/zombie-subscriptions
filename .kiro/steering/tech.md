@@ -10,7 +10,7 @@
 
 ## UI library
 
-**Preact** (via `preact/compat`). Justification: it is ~3 KB, has zero runtime dependencies, supports JSX/TSX and hooks, and ships with its own signals primitive for fine-grained reactivity. The bundle stays well under 50 KB gzipped even with the full app. Vanilla TS would require manual DOM diffing for the graveyard list; a heavier framework (React, Vue) is unnecessary at this scale.
+**Preact** with **`@preact/signals`** as a separate package. Do not use `preact/compat`. Justification: Preact is ~3 KB, has zero runtime dependencies, supports JSX/TSX and hooks; `@preact/signals` adds fine-grained reactivity without the overhead of `preact/compat`'s React-alias layer. The bundle stays well under 50 KB gzipped even with the full app. Vanilla TS would require manual DOM diffing for the graveyard list; a heavier framework (React, Vue) is unnecessary at this scale.
 
 No component library. All UI is hand-written with CSS custom properties and CSS animations.
 
@@ -31,18 +31,26 @@ No component library. All UI is hand-written with CSS custom properties and CSS 
 
 ## Hosting & CI
 
-- Static hosting on **GitHub Pages**.
+- Static hosting on **GitHub Pages**. Set Vite `base` to `'/zombie-subscriptions/'` in `vite.config.ts` so asset paths resolve correctly under the Pages subdirectory.
 - GitHub Actions workflow:
   1. `npm ci`
   2. `npm run lint`
   3. `npm run test` (Vitest `--run`)
   4. `npm run build`
   5. Playwright e2e against `vite preview`
-  6. Deploy to `gh-pages` branch.
+  6. Upload artifact with `actions/upload-pages-artifact`, deploy with `actions/deploy-pages`. Do **not** use a `gh-pages` branch.
 
 ## Synthetic fixtures
 
-All CSV fixtures committed to the repository are **synthetic** — fictional brands, fictional amounts, clearly labelled with a header comment. Real statements are never committed. The demo button loads a fixture from `src/fixtures/`.
+All CSV fixtures committed to the repository are **synthetic** — fictional brands, fictional amounts, `SYNTHETIC` in the filename, and `# SYNTHETIC — all data is fictional` as the first line. Real statements are never committed.
+
+The demo button imports its CSV at build time:
+
+```ts
+import demoCsv from './fixtures/demo-statement.SYNTHETIC.csv?raw';
+```
+
+Never fetch it at runtime. `connect-src 'none'` would block a fetch on the live site.
 
 ## Code style
 
