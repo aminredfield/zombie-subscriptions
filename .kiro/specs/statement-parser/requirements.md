@@ -11,10 +11,12 @@ Parse bank statement CSV files into a normalised list of transactions, fully in 
 ### FR-1 — Multi-bank CSV ingestion
 
 **WHEN** a CSV string is passed to the parser  
+**IT SHALL** strip a leading UTF-8 byte order mark (BOM, U+FEFF) before any other processing.
+
 **IT SHALL** skip any preamble lines (metadata rows and blank lines before the header) and any lines beginning with `#`.
 
 **WHEN** scanning for the header row  
-**IT SHALL** treat the first line that contains at least one of the words `date`, `amount`, `debit`, `credit`, `description`, `merchant` (case-insensitive) as the header.
+**IT SHALL** treat the first line that contains at least one known header word (see FR-2) as the header. If no such line is found, it shall take the first non-comment line that contains at least two occurrences of the detected delimiter as the header, then return `NeedsColumnMapping`.
 
 **WHEN** detecting the delimiter  
 **IT SHALL** count occurrences of `,`, `;`, and `\t` on the header line and choose the most frequent as the delimiter.
@@ -26,20 +28,21 @@ Parse bank statement CSV files into a normalised list of transactions, fully in 
 ### FR-2 — Column detection
 
 **WHEN** the header row is identified  
-**IT SHALL** map columns to roles by matching header cell text (case-insensitive, whitespace-trimmed) against known synonyms:
+**IT SHALL** map columns to roles by matching header cell text (case-insensitive, whitespace-trimmed) against known synonyms, including Russian and Uzbek variants:
 
 | Role | Accepted names |
 |---|---|
-| Date | date, transaction date, booking date, value date, posted date |
-| Description | description, descriptor, merchant, name, narrative, details, memo |
-| Amount (signed) | amount, transaction amount, net amount |
-| Debit | debit, withdrawal, money out, charge |
-| Credit | credit, deposit, money in, payment |
-| Currency | currency, ccy |
+| Date | date, transaction date, booking date, value date, posted date, дата, дата операции, sana |
+| Description | description, descriptor, merchant, name, narrative, details, memo, описание, назначение платежа, tavsif |
+| Amount (signed) | amount, transaction amount, net amount, сумма, сумма операции, summa |
+| Debit | debit, withdrawal, money out, charge, списание |
+| Credit | credit, deposit, money in, payment, зачисление |
+| Currency | currency, ccy, валюта, valyuta |
 | Original amount | original amount, foreign amount, fx amount |
 | Original currency | original currency, foreign currency, fx currency |
+| Sign/direction | type, direction, dr/cr, transaction type |
 
-**WHEN** none of the date, amount/debit/credit, or description roles can be identified  
+**WHEN** any required role (date, description, or amount/debit/credit) is missing  
 **IT SHALL** return a `NeedsColumnMapping` result containing: the raw header cells, and for each cell a heuristic guess at which role it might fill, so that the UI can present a column-mapping prompt.  
 **IT SHALL NOT** guess silently; a `NeedsColumnMapping` result is not partial — no rows are parsed until the user resolves it.
 
@@ -47,20 +50,20 @@ Parse bank statement CSV files into a normalised list of transactions, fully in 
 
 ### FR-3 — Date parsing and ambiguity
 
-**IT SHALL** support the following date formats:
+**IT SHALL** support the following date formats, including variants that carry a time component (the time part is ignored):
 
-| Format | Example |
-|---|---|
-| `YYYY-MM-DD` | `2026-09-01` |
-| `DD/MM/YYYY` | `01/09/2026` |
-| `MM/DD/YYYY` | `09/01/2026` |
-| `DD.MM.YYYY` | `01.09.2026` |
-| `D MMM YYYY` | `1 Sep 2026` |
+| Format | Example (date only) | Example (with time) |
+|---|---|---|
+| `YYYY-MM-DD` | `2026-09-01` | `2026-09-01 14:33` |
+| `DD/MM/YYYY` | `01/09/2026` | `01/09/2026 14:33:05` |
+| `MM/DD/YYYY` | `09/01/2026` | `09/01/2026 09:00` |
+| `DD.MM.YYYY` | `01.09.2026` | `01.09.2026 14:33:05` |
+| `D MMM YYYY` | `1 Sep 2026` | `1 Sep 2026 14:33` |
 
 **WHEN** the format is determined  
-**IT SHALL** convert every date to an ISO 8601 string (`YYYY-MM-DD`).
+**IT SHALL** convert every date to an ISO 8601 string (`YYYY-MM-DD`), discarding any time component.
 
-**WHEN** the inferred format is `DD/MM/YYYY` or `MM/DD/YYYY` and no row in the file has a day-position value greater than 12  
+**WHEN** the inferred format is slash-separated and no row in the file has a day-position value greater than 12  
 **IT SHALL** return a `NeedsDateFormatChoice` result containing one example raw date value presented two ways (e.g. "1 September 2026 **or** 9 January 2026"), instead of guessing.  
 **IT SHALL NOT** parse any rows until the user confirms the format.
 
@@ -68,17 +71,31 @@ Parse bank statement CSV files into a normalised list of transactions, fully in 
 
 ### FR-4 — Amount normalisation
 
-**IT SHALL** detect the decimal separator by examining amount values across the file:
-- If the last non-digit character before the digits end is `.`, the decimal separator is a point.
-- If it is `,`, the decimal separator is a comma.
+**IT SHALL** strip currency symbols (`$`, `€`, `£`, `¥`) and ISO currency codes (3 uppercase letters) from amount values before parsing.
 
-**IT SHALL** strip thousands separators (the other character, or a space) before converting.
+**IT SHALL** detect the decimal separator once per file from all amount values:
+- Scan every amount cell; if any cell's last non-digit character (after symbol/code stripping) is `.`, the file uses point-decimal.
+- If any cell's last non-digit is `,`, the file uses comma-decimal.
+- Default to `'.'` if no separator is found (integer amounts).
+
+**IT SHALL** strip thousands separators — comma, period (whichever is not the decimal separator), regular space (U+0020), non-breaking space (U+00A0), and apostrophe (`'`) — before converting.
 
 **IT SHALL** store amounts as integer minor units (e.g. 1299 for $12.99).
 
 **IT SHALL** treat negative amounts (or non-empty Debit column values) as money out (negative integer).  
 **IT SHALL** treat positive amounts (or non-empty Credit column values) as money in (positive integer).  
 **WHEN** both Debit and Credit columns are present, **IT SHALL** combine them into one signed amount: `credit − debit`.
+
+---
+
+### FR-4b — Sign convention for positive-only statements
+
+**WHEN** a sign/direction column is present (names: type, direction, dr/cr, transaction type; values DR/CR, debit/credit, D/C, out/in)  
+**IT SHALL** use that column to determine sign: DR/debit/D/out → negative; CR/credit/C/in → positive.
+
+**WHEN** no sign/direction column is present **AND** every amount in the file is positive (after sign-stripping)  
+**IT SHALL** return a `NeedsSignChoice` result with one example row, asking whether these amounts represent money spent.  
+**IT SHALL NOT** guess the sign silently; no rows are parsed until the user resolves it via `options.amountSign`.
 
 ---
 
@@ -162,10 +179,10 @@ Four SYNTHETIC CSV fixtures, each with `SYNTHETIC` in the filename and `# SYNTHE
 
 | Fixture | Dialect |
 |---|---|
-| `dialect-1-comma-iso.SYNTHETIC.csv` | Comma delimiter, `YYYY-MM-DD` dates, single signed amount column, USD |
-| `dialect-2-semicolon-eu.SYNTHETIC.csv` | Semicolon delimiter, `DD.MM.YYYY` dates, decimal comma, debit/credit columns, EUR |
-| `dialect-3-tab-preamble.SYNTHETIC.csv` | Tab delimiter, `DD/MM/YYYY` dates, preamble block of 5 lines before the header, GBP |
-| `dialect-4-multicurrency.SYNTHETIC.csv` | Comma delimiter, `YYYY-MM-DD` dates, Amount + OriginalAmount + OriginalCurrency columns |
+| `dialect-1-comma-iso.SYNTHETIC.csv` | Comma, `YYYY-MM-DD` dates with time parts, single signed amount column with `$` prefix, USD |
+| `dialect-2-semicolon-ru.SYNTHETIC.csv` | Semicolon, `DD.MM.YYYY` dates, Russian headers, decimal comma, non-breaking-space thousands separator, Debit/Credit columns, RUB |
+| `dialect-3-tab-preamble.SYNTHETIC.csv` | Tab, `DD/MM/YYYY` dates with unambiguous day > 12, 5-line preamble, GBP |
+| `dialect-4-multicurrency.SYNTHETIC.csv` | Comma, `YYYY-MM-DD`, Amount + OriginalAmount + OriginalCurrency, mixed currencies |
 
 ---
 

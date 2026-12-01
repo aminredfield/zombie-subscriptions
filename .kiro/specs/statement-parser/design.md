@@ -17,7 +17,7 @@ src/parser/
 └── parseCsv.test.ts       # Unit + property-based tests (Vitest + fast-check)
 ```
 
-Fixture files live under `src/fixtures/parser/` (a sub-folder of the existing fixtures directory to keep parser fixtures separate from the demo statement).
+Fixture files live under `src/fixtures/parser/`.
 
 ---
 
@@ -45,29 +45,28 @@ export interface ParseError {
   reason: string;
 }
 
-/**
- * Parser could not identify the required columns.
- * The UI should show a column-mapping prompt.
- */
+/** Parser could not identify the required columns. */
 export interface NeedsColumnMapping {
   kind: 'NeedsColumnMapping';
   headerCells: string[];
-  /** For each cell index, a heuristic guess at the role, or null. */
   hints: (ColumnRole | null)[];
 }
 
-/**
- * Date format is ambiguous (all day-position values ≤ 12).
- * The UI should show a date-format prompt.
- */
+/** Date format is ambiguous (all day-position values ≤ 12). */
 export interface NeedsDateFormatChoice {
   kind: 'NeedsDateFormatChoice';
-  /** The first ambiguous raw date value found. */
   exampleRaw: string;
-  /** That value read as DD/MM/YYYY. */
-  exampleAsDayFirst: string;   // e.g. "1 September 2026"
-  /** That value read as MM/DD/YYYY. */
-  exampleAsMonthFirst: string; // e.g. "9 January 2026"
+  exampleAsDayFirst: string;
+  exampleAsMonthFirst: string;
+}
+
+/**
+ * Every amount is positive and no sign/direction column exists.
+ * The UI asks: "Are these amounts money spent?"
+ */
+export interface NeedsSignChoice {
+  kind: 'NeedsSignChoice';
+  exampleRow: string;
 }
 
 /** Happy-path result. */
@@ -80,7 +79,8 @@ export interface ParseSuccess {
 export type ParseResult =
   | ParseSuccess
   | NeedsColumnMapping
-  | NeedsDateFormatChoice;
+  | NeedsDateFormatChoice
+  | NeedsSignChoice;
 
 export type ColumnRole =
   | 'date'
@@ -90,18 +90,20 @@ export type ColumnRole =
   | 'credit'
   | 'currency'
   | 'originalAmount'
-  | 'originalCurrency';
+  | 'originalCurrency'
+  | 'sign';
 
 /** Resolved column mapping (all required roles filled). */
 export interface ColumnMap {
   date: number;
   description: number;
-  amount?: number;        // present when convention is signed-single
-  debit?: number;         // present when convention is split
-  credit?: number;        // present when convention is split
+  amount?: number;
+  debit?: number;
+  credit?: number;
   currency?: number;
   originalAmount?: number;
   originalCurrency?: number;
+  sign?: number;              // index of the sign/direction column
 }
 
 export type DateFormat =
@@ -112,6 +114,9 @@ export type DateFormat =
   | 'D MMM YYYY';
 
 export type DecimalSeparator = '.' | ',';
+
+/** How to interpret positive amounts when no sign column is present. */
+export type AmountSign = 'negate' | 'keep';
 ```
 
 ---
@@ -122,7 +127,7 @@ export type DecimalSeparator = '.' | ',';
 **Output**: `','` | `';'` | `'\t'`.
 
 Algorithm:
-1. Count occurrences of each candidate on the line, respecting quoted fields (a character inside `"..."` does not count).
+1. Count occurrences of each candidate on the line, skipping characters inside double-quoted fields.
 2. Return the character with the highest count. Tie-break: `,` > `;` > `\t`.
 
 ---
@@ -130,27 +135,44 @@ Algorithm:
 ## `detectColumns.ts`
 
 **Input**: `string[]` of header cell texts (already split by delimiter).  
-**Output**: `ColumnMap` | `NeedsColumnMapping`.
+**Output**: `ColumnMap | NeedsColumnMapping`.
+
+Synonym map (normalised = lowercase, trimmed, single-spaced):
+
+| Role | Synonyms |
+|---|---|
+| date | date, transaction date, booking date, value date, posted date, дата, дата операции, sana |
+| description | description, descriptor, merchant, name, narrative, details, memo, описание, назначение платежа, tavsif |
+| amount | amount, transaction amount, net amount, сумма, сумма операции, summa |
+| debit | debit, withdrawal, money out, charge, списание |
+| credit | credit, deposit, money in, payment, зачисление |
+| currency | currency, ccy, валюта, valyuta |
+| originalAmount | original amount, foreign amount, fx amount |
+| originalCurrency | original currency, foreign currency, fx currency |
+| sign | type, direction, dr/cr, transaction type |
 
 Algorithm:
-1. Build a synonym map from the table in FR-2.
-2. For each cell, normalise (lowercase, trim, collapse spaces) and look up the role.
-3. If `date` and `description` are found, and either `amount` or (`debit` and `credit`) are found, return `ColumnMap`.
-4. Otherwise return `NeedsColumnMapping` with heuristic hints: a cell that looks like a date gets hint `'date'`, a cell with purely numeric sample values gets hint `'amount'`, etc.
+1. Normalise each cell; look up role in synonym map.
+2. If `date`, `description`, and (`amount` or (`debit` and `credit`)) are all found → return `ColumnMap`.
+3. Otherwise → return `NeedsColumnMapping` with heuristic hints.
 
 ---
 
 ## `detectDateFormat.ts`
 
-**Input**: `string[]` of raw date values from the date column (all data rows).  
-**Output**: `DateFormat` | `NeedsDateFormatChoice`.
+**Input**: `string[]` of raw date values (from the date column of all data rows).  
+Before matching, strip a trailing time component: anything matching `\s+\d{1,2}:\d{2}(:\d{2})?(\s*[APap][Mm])?$`.
+
+**Output**: `DateFormat | NeedsDateFormatChoice`.
 
 Algorithm:
-1. Try each format in order: `YYYY-MM-DD` (regex `^\d{4}-\d{2}-\d{2}$`) → unambiguous, return immediately.
-2. Try `DD.MM.YYYY` (regex `^\d{1,2}\.\d{2}\.\d{4}$`) → unambiguous, return immediately.
-3. Try `D MMM YYYY` (regex `^\d{1,2} [A-Za-z]{3} \d{4}$`) → unambiguous, return immediately.
-4. Try slash-separated (`^\d{1,2}/\d{1,2}/\d{4}$`). Scan all values for a first-position digit > 12. If found → `DD/MM/YYYY`. If a second-position digit > 12 is found first → `MM/DD/YYYY`.
-5. If all first-position and second-position digits are ≤ 12 → return `NeedsDateFormatChoice` with the first value read both ways (using the month-name abbreviations for display).
+1. `YYYY-MM-DD`: `^\d{4}-\d{2}-\d{2}` → unambiguous.
+2. `DD.MM.YYYY`: `^\d{1,2}\.\d{1,2}\.\d{4}` → unambiguous.
+3. `D MMM YYYY`: `^\d{1,2}\s+[A-Za-z]{3}` → unambiguous.
+4. Slash-separated: `^\d{1,2}/\d{1,2}/\d{4}`. Scan all values:
+   - If any first-position digit > 12 → `DD/MM/YYYY`.
+   - If any second-position digit > 12 → `MM/DD/YYYY`.
+   - If all ≤ 12 → `NeedsDateFormatChoice`.
 
 ---
 
@@ -159,11 +181,39 @@ Algorithm:
 **Input**: `string[]` of raw amount cell values.  
 **Output**: `{ decimalSep: DecimalSeparator }`.
 
+Pre-processing before detection: strip currency symbols (`$€£¥`) and trailing/leading ISO codes (`[A-Z]{3}`).
+
 Algorithm:
-1. Find the last non-digit character (excluding a leading `-`) in each value.
-2. If any value has `.` as the last non-digit, the decimal separator is `'.'`.
-3. If any value has `,` as the last non-digit, the decimal separator is `','`.
-4. Default to `'.'` if no separator is found (integer amounts).
+1. For each cleaned value, find the last character that is not a digit and not a leading `-`.
+2. If any value has `.` as that character → `'.'`.
+3. If any value has `,` → `','`.
+4. Default `'.'`.
+
+The file-level decimal separator is decided once from all values together — not per value.
+
+---
+
+## Amount parsing helper (used in `parseRow.ts`)
+
+Given a raw amount string, `decimalSep`, and `amountSign`:
+
+1. Strip currency symbols (`$€£¥`) and ISO codes.
+2. Determine thousands separator: if `decimalSep === '.'` → thousands is `,`; if `decimalSep === ','` → thousands is `.`. Also strip U+0020 (space), U+00A0 (non-breaking space), and `'` (apostrophe) as thousands separators.
+3. Remove all thousands-separator occurrences.
+4. Replace decimal separator with `.`.
+5. `parseFloat`; if `isNaN` → `ParseError`.
+6. Multiply by 100; `Math.round`.
+7. If `amountSign === 'negate'` → negate all positive values.
+
+---
+
+## Sign detection (in `parseCsv.ts` orchestrator)
+
+After column detection and before row parsing:
+
+1. If a `sign` column is present → set `amountSign = 'fromColumn'` (handled per-row in `parseRow`).
+2. Otherwise, extract all amount-column values and check whether every non-empty value is positive (after stripping symbols). If yes → return `NeedsSignChoice` (unless `options.amountSign` is already set).
+3. Otherwise → `amountSign = 'keep'` (file has mixed signs; negative = debit as normal).
 
 ---
 
@@ -171,66 +221,77 @@ Algorithm:
 
 **Exports**: `normaliseDescriptor(raw: string): string`
 
-Steps (applied in order):
+Steps:
 1. Strip processor prefixes (case-insensitive): `PAYPAL *`, `PAYPL *`, `SQ *`, `PP *`, `TST *`.
 2. Strip trailing reference numbers: `\s*\b\d{6,}\b\s*$`.
-3. Strip trailing country codes: last token if it is exactly 2 uppercase letters and matches a bundled set of ISO 3166-1 alpha-2 codes.
-4. Strip trailing city tokens: last token if it matches a small bundled list of common city abbreviations (kept short; only tokens that are unambiguously city names and not merchant words).
+3. Strip trailing country codes: last token if exactly 2 uppercase letters in bundled ISO 3166-1 set.
+4. Strip trailing city tokens: last token if in bundled city list.
 5. Collapse multiple spaces; trim.
-6. Title-case the result (`word[0].toUpperCase() + word.slice(1).toLowerCase()` per word, preserving words like "and", "of" in lower case unless first).
+6. Title-case per word (small words "and", "of", "the" stay lowercase unless first).
 
-The bundled country-code set and city list are plain `Set<string>` literals in the same file. They must not contain any real brand names.
+Country-code set and city list are `Set<string>` constants in the same file. No real brand names.
 
-**Idempotency** is guaranteed because step 1 matches whole prefixes (a title-cased descriptor will not re-match a prefix pattern), step 2 matches trailing digit runs (not present after first pass), and steps 5–6 are idempotent by construction.
+**Idempotency**: guaranteed because step 1 matches whole uppercase prefixes (title-cased output won't re-match), step 2 matches trailing digit runs (absent after first pass), steps 5–6 are structurally idempotent.
 
 ---
 
 ## `parseRow.ts`
 
-**Input**: one split `string[]` row, plus resolved `ColumnMap`, `DateFormat`, `DecimalSeparator`, source line number.  
-**Output**: `Transaction` | `ParseError`.
+**Signature**:
+```ts
+export function parseRow(
+  cells: string[],
+  columnMap: ColumnMap,
+  dateFormat: DateFormat,
+  decimalSep: DecimalSeparator,
+  amountSign: AmountSign | 'fromColumn',
+  sourceLine: number,
+  currency: string,
+  rawLine: string,
+): Transaction | ParseError
+```
 
 Steps:
-1. Extract cells at the mapped column indices. If any required index is out of bounds, return `ParseError`.
-2. Parse the date string using the confirmed `DateFormat`; return `ParseError` on failure.
-3. Parse the amount: strip thousands separator, replace decimal separator with `.`, parse as float, multiply by 100, round to integer. Apply sign convention (debit column → negate). Return `ParseError` if `isNaN`.
+1. Extract cells at mapped indices; `ParseError` if out of bounds.
+2. Strip time component from date string; parse per `dateFormat`; `ParseError` on failure.
+3. Parse amount per the amount parsing helper above; `ParseError` on `isNaN`.
+   - If `amountSign === 'fromColumn'`: read the sign cell; DR/debit/D/out → negate; CR/credit/C/in → keep positive.
 4. Set `pending` and `refund` flags per FR-7.
-5. Run `normaliseDescriptor` on the raw descriptor.
-6. Return the completed `Transaction`.
+5. Run `normaliseDescriptor`.
+6. Return `Transaction`.
 
 ---
 
 ## `parseCsv.ts` — orchestrator
 
 **Signature**:
-
 ```ts
 export function parseCsv(
   csv: string,
-  options?: { columnMap?: ColumnMap; dateFormat?: DateFormat }
+  options?: {
+    columnMap?: ColumnMap;
+    dateFormat?: DateFormat;
+    amountSign?: AmountSign;
+  }
 ): ParseResult
 ```
 
-The `options` parameter carries user resolutions when the UI calls back after a `NeedsColumnMapping` or `NeedsDateFormatChoice` result.
-
 **Pipeline**:
-
 ```
-1. Split into lines (handle \r\n and \n)
-2. Skip lines until header found (preamble / # comments)
-3. detectDelimiter(headerLine)
-4. Split header into cells
-5. detectColumns(cells)                 → if NeedsColumnMapping and no override, return it
-6. Split all data lines into cell arrays
-7. Extract date column values
-8. detectDateFormat(dateSamples)        → if NeedsDateFormatChoice and no override, return it
-9. Extract amount column values
+1.  Strip leading BOM (U+FEFF)
+2.  Split on \r\n | \n; skip blank lines and # lines to find header
+3.  detectDelimiter(headerLine)
+4.  Split header into cells using RFC 4180 CSV splitting
+5.  detectColumns(cells)                   → NeedsColumnMapping if unresolved and no override
+6.  Split all data lines into cell arrays
+7.  Extract date column values; strip time parts
+8.  detectDateFormat(dateSamples)          → NeedsDateFormatChoice if unresolved and no override
+9.  Extract amount column values
 10. detectAmountFormat(amountSamples)
-11. For each data row: parseRow(...)    → collect Transaction[] and ParseError[]
-12. Return ParseSuccess { transactions, errors }
+11. Sign detection                         → NeedsSignChoice if all-positive and no override
+12. For each data row: parseRow(...)       → collect Transaction[] and ParseError[]
+13. Return ParseSuccess { transactions, errors }
 ```
-
-The orchestrator never mutates global state and never calls any network API.
 
 ---
 
@@ -238,53 +299,44 @@ The orchestrator never mutates global state and never calls any network API.
 
 ### PBT-1 — Row count and sum preservation
 
-```
-fc.property(
-  arbitraryStatementCsv(),   // generates valid CSV strings in any supported dialect
-  (csv) => {
-    const result = parseCsv(csv);
-    assume(result.kind === 'ParseSuccess');
-    expect(result.transactions.length).toBe(rowCountOf(csv));
-    expect(sum(result.transactions)).toBe(encodedSum(csv));
-  }
-)
-```
+`arbitraryStatementCsv()` generates:
+- Random delimiter from `[',', ';', '\t']`.
+- Random date format (always unambiguous — use ISO or DD.MM.YYYY or D MMM YYYY to avoid NeedsDateFormatChoice in the property).
+- 1–50 rows with mixed positive/negative amounts (to avoid NeedsSignChoice).
+- Serialises to a valid CSV string.
 
-`arbitraryStatementCsv` is a fast-check `Arbitrary<string>` that:
-- Picks a random delimiter from `[',', ';', '\t']`.
-- Picks a random date format from the supported set.
-- Generates 1–50 rows of `{ date, amount, descriptor }` with valid values.
-- Serialises to CSV string.
+```ts
+fc.assert(fc.property(arbitraryStatementCsv(), (csv) => {
+  const result = parseCsv(csv);
+  fc.pre(result.kind === 'ParseSuccess');
+  expect(result.transactions.length + result.errors.length).toBe(dataRowCount(csv));
+  expect(sumTransactions(result.transactions)).toBe(encodedSum(csv));
+}));
+```
 
 ### PBT-2 — Round-trip fidelity
 
-```
-fc.property(
-  arbitraryTransactionList(),
-  arbitraryDialect(),
-  (transactions, dialect) => {
-    const csv = serialiseToCsv(transactions, dialect);
-    const result = parseCsv(csv);
-    assume(result.kind === 'ParseSuccess');
-    for (const [orig, parsed] of zip(transactions, result.transactions)) {
-      expect(parsed.date).toBe(orig.date);
-      expect(parsed.amount).toBe(orig.amount);
-      expect(parsed.rawDescriptor).toBe(orig.rawDescriptor);
-    }
+```ts
+fc.assert(fc.property(arbitraryTransactionList(), arbitraryDialect(), (txns, dialect) => {
+  const csv = serialiseToCsv(txns, dialect);
+  const result = parseCsv(csv);
+  fc.pre(result.kind === 'ParseSuccess');
+  for (const [orig, parsed] of zip(txns, result.transactions)) {
+    expect(parsed.date).toBe(orig.date);
+    expect(parsed.amount).toBe(orig.amount);
+    expect(parsed.rawDescriptor).toBe(orig.rawDescriptor);
   }
-)
+}));
 ```
+
+Dialect covers comma+ISO, semicolon+DD.MM.YYYY+decimal-comma, and tab+D MMM YYYY.
 
 ### PBT-3 — Descriptor normalisation idempotency
 
-```
-fc.property(
-  fc.string({ minLength: 0, maxLength: 80 }),
-  (s) => {
-    expect(normaliseDescriptor(normaliseDescriptor(s)))
-      .toBe(normaliseDescriptor(s));
-  }
-)
+```ts
+fc.assert(fc.property(fc.string({ maxLength: 80 }), (s) => {
+  expect(normaliseDescriptor(normaliseDescriptor(s))).toBe(normaliseDescriptor(s));
+}));
 ```
 
 ---
@@ -292,6 +344,6 @@ fc.property(
 ## File and naming conventions
 
 - All fixtures: `src/fixtures/parser/<name>.SYNTHETIC.csv`. First line: `# SYNTHETIC — all data is fictional`.
-- Tests: `src/parser/parseCsv.test.ts` (unit + property). Import fast-check as `import * as fc from 'fast-check'`.
+- Tests co-located in `src/parser/parseCsv.test.ts`. Import fast-check as `import * as fc from 'fast-check'`.
 - No `any` without a comment. No `console.log` with row content.
-- The `normaliseDescriptor` processor-prefix list is the only place where real processor names (`PAYPAL`, `SQ`) may appear; they are code-level string literals, not UI text.
+- Real processor names (`PAYPAL`, `SQ`) appear only in `normaliseDescriptor.ts`.
