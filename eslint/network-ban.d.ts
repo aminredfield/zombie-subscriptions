@@ -4,3 +4,5 @@ export interface NetworkBanEntry {
 }
 
 export declare const NETWORK_BAN_ENTRIES: NetworkBanEntry[];
+
+export declare const STORAGE_BAN_ENTRIES: NetworkBanEntry[];

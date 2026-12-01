@@ -1,0 +1,66 @@
+/* Design tokens. Every colour pair used for text is checked for WCAG AA on the dark background. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg: #0a0c13;
+  --color-bg-2: #10141f;
+  --color-surface: #171c2b;
+  --color-surface-2: #1f2538;
+  --color-backdrop: rgb(4 5 9 / 0.82);
+
+  /* Lines. Component borders need 3:1 against the surface they sit on. */
+  --color-border: #3a4360;
+  --color-border-strong: #7a85a8;
+
+  /* Text */
+  --color-text: #eef1fa;
+  --color-text-muted: #b4bcd2;
+  --color-accent: #8be04e;
+  --color-accent-ink: #0c1a05;
+  --color-danger: #ffa3a3;
+  --color-focus: #ffd24a;
+
+  /* Monster badges: light text on dark tint (all above 7:1) */
+  --badge-vampire-fg: #ffb3c1;
+  --badge-vampire-bg: #3a1522;
+  --badge-doppelganger-fg: #f5d98a;
+  --badge-doppelganger-bg: #3a2e12;
+  --badge-ghost-fg: #c9d4ff;
+  --badge-ghost-bg: #1c2444;
+  --badge-zombie-fg: #a7f08a;
+  --badge-zombie-bg: #17301a;
+  --badge-dormant-fg: #cbd0e0;
+  --badge-dormant-bg: #262b3d;
+  --badge-tamed-fg: #9be7ff;
+  --badge-tamed-bg: #12303a;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-tomb: 48px 48px 10px 10px;
+
+  /* Type */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-hero: clamp(2rem, 8vw, 3.5rem);
+
+  /* Layout */
+  --content-width: 72rem;
+  --touch-target: 2.75rem;
+}

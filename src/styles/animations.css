@@ -1,0 +1,100 @@
+/*
+ * Keyframes and animation classes. Everything is inside
+ * prefers-reduced-motion: no-preference, so users who ask for reduced motion
+ * (and browsers that do not report a preference) get instant state changes.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes grave-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes hound-walk {
+    from {
+      left: 0;
+    }
+
+    to {
+      left: calc(100% - 112px);
+    }
+  }
+
+  @keyframes hound-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes lantern-flicker {
+    0%,
+    100% {
+      opacity: 0.9;
+    }
+
+    40% {
+      opacity: 0.55;
+    }
+
+    70% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dust-crumble {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(14px) scale(0.7);
+    }
+  }
+
+  @keyframes mist-drift {
+    from {
+      transform: translateX(-6%);
+    }
+
+    to {
+      transform: translateX(6%);
+    }
+  }
+
+  .anim-rise {
+    animation: grave-rise 0.55s ease-out both;
+  }
+
+  .anim-walk {
+    animation: hound-walk 2.6s linear forwards;
+  }
+
+  .anim-bob {
+    animation: hound-bob 0.45s ease-in-out infinite;
+  }
+
+  .anim-flicker {
+    animation: lantern-flicker 1.4s ease-in-out infinite;
+  }
+
+  .anim-crumble {
+    animation: dust-crumble 0.9s ease-in forwards;
+  }
+
+  .anim-drift {
+    animation: mist-drift 14s ease-in-out infinite alternate;
+  }
+}

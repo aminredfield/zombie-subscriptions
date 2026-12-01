@@ -1,49 +1,35 @@
-/* Global reset and tokens are imported here until tokens.css is built out */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:root {
-  --color-bg: #0a0a0f;
-  --color-surface: #12121a;
-  --color-text: #e8e8f0;
-  --color-accent: #7cfc00; /* graveyard green — WCAG AA on --color-bg */
-  --color-muted: #9090a8;
-  --font-sans: system-ui, sans-serif;
-  --font-display: Georgia, serif;
-}
-
+/* Night graveyard backdrop and page layout. Text always sits on solid surfaces. */
 body {
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 88% 6%, rgb(255 244 200 / 0.1), transparent 24%),
+    linear-gradient(180deg, #0a0c13 0%, #0d1220 70%, #0f1a1c 100%);
 }
 
-.graveyard-bg {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100dvh;
-  padding: 2rem 1rem;
-  gap: 1rem;
+.site-header {
+  padding: var(--space-4) var(--space-4) 0;
+  text-align: center;
 }
 
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw, 4rem);
+.site-title {
   color: var(--color-accent);
-  text-align: center;
-  letter-spacing: 0.03em;
+  font-size: var(--text-xl);
+  letter-spacing: 0.02em;
 }
 
-.privacy-note {
-  font-size: 1rem;
-  color: var(--color-muted);
-  text-align: center;
+.site-header--hero {
+  padding-top: var(--space-6);
+}
+
+.site-header--hero .site-title {
+  font-size: var(--text-hero);
+}
+
+.screen {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+}
+
+.screen h2:focus {
+  outline: none;
 }

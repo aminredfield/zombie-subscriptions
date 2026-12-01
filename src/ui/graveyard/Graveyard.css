@@ -1,0 +1,145 @@
+.graveyard {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.hud {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.hud__saved {
+  font-size: var(--text-lg);
+}
+
+.hud__saved strong {
+  color: var(--color-accent);
+}
+
+.hud__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.skipped {
+  font-size: var(--text-sm);
+}
+
+.skipped__list {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-2);
+}
+
+.skipped__list[hidden] {
+  display: none;
+}
+
+.grave-field {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.grave-field > li {
+  display: flex;
+  min-width: 0;
+}
+
+.grave-slot {
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 12rem;
+}
+
+/* A tombstone */
+.grave {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-tomb);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.grave:hover {
+  border-color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+.grave__art {
+  margin-bottom: var(--space-1);
+}
+
+.grave__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.grave__amount {
+  color: var(--color-text-muted);
+}
+
+.grave__annual {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.grave__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.grave--zombie {
+  border-color: var(--badge-zombie-fg);
+}
+
+.grave--tamed {
+  border-color: var(--badge-tamed-fg);
+}
+
+.grave--killed {
+  background: var(--color-bg-2);
+  border-style: dashed;
+}
+
+.grave--killed .grave__annual {
+  color: var(--color-text-muted);
+}
+
+.pen {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  max-width: 32rem;
+  margin: var(--space-5) auto;
+  text-align: center;
+}

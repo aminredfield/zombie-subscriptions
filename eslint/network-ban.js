@@ -62,3 +62,34 @@ export const NETWORK_BAN_ENTRIES = [
       'navigator.sendBeacon() is banned — no data may be sent off-device (privacy rule).',
   },
 ];
+
+/**
+ * Statement data stays in memory: no web storage, no IndexedDB, and nothing
+ * written to the URL. Applied to production source; tests may name these
+ * globals to prove they are never used.
+ *
+ * @type {Array<{selector: string, message: string}>}
+ */
+export const STORAGE_BAN_ENTRIES = [
+  {
+    selector: "Identifier[name='localStorage']",
+    message: 'localStorage is banned — statement data lives in memory only (privacy rule).',
+  },
+  {
+    selector: "Identifier[name='sessionStorage']",
+    message: 'sessionStorage is banned — statement data lives in memory only (privacy rule).',
+  },
+  {
+    selector: "Identifier[name='indexedDB']",
+    message: 'indexedDB is banned — statement data lives in memory only (privacy rule).',
+  },
+  {
+    selector: 'CallExpression[callee.property.name=/^(pushState|replaceState)$/]',
+    message: 'history.pushState/replaceState are banned — nothing may be written to the URL (privacy rule).',
+  },
+  {
+    selector:
+      "AssignmentExpression[left.object.name='location'][left.property.name=/^(hash|search|href)$/]",
+    message: 'Writing to location is banned — nothing may be written to the URL (privacy rule).',
+  },
+];

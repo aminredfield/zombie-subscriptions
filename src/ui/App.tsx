@@ -1,10 +1,37 @@
+import { phase } from '../monsters/parseSession.js';
+import { getMonster } from '../monsters/monsterStore.js';
+import { Dossier } from './dossier/Dossier.js';
+import { Graveyard } from './graveyard/Graveyard.js';
+import { HoundAnimation } from './graveyard/HoundAnimation.js';
+import { Landing } from './landing/Landing.js';
+import { PrivacyDialog } from './landing/PrivacyDialog.js';
+import { ParserQuestion } from './parserDialogs/ParserQuestion.js';
+import { Report } from './report/Report.js';
+import { openMonsterId, privacyOpen } from './uiState.js';
 import './App.css';
 
+/** Routes between the screens by session phase. One <h1>; every screen heading is an <h2>. */
 export function App() {
+  const current = phase.value;
+  const openId = openMonsterId.value;
+  const openMonster = openId ? getMonster(openId) : undefined;
+
   return (
-    <main class="graveyard-bg">
-      <h1 class="title">Zombie Subscriptions</h1>
-      <p class="privacy-note">Nothing leaves your browser.</p>
-    </main>
+    <>
+      <header class={`site-header${current === 'landing' ? ' site-header--hero' : ''}`}>
+        <h1 class="site-title">Zombie Subscriptions</h1>
+      </header>
+
+      <main class="screen">
+        {current === 'landing' && <Landing />}
+        {current === 'parsing' && <HoundAnimation />}
+        {current === 'questions' && <ParserQuestion />}
+        {current === 'hunt' && <Graveyard />}
+        {current === 'report' && <Report />}
+      </main>
+
+      {privacyOpen.value && <PrivacyDialog />}
+      {current === 'hunt' && openMonster && <Dossier monster={openMonster} />}
+    </>
   );
 }

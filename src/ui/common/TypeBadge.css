@@ -1,0 +1,43 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.125rem var(--space-2) 0.125rem var(--space-1);
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge--vampire {
+  color: var(--badge-vampire-fg);
+  background: var(--badge-vampire-bg);
+}
+
+.badge--doppelganger {
+  color: var(--badge-doppelganger-fg);
+  background: var(--badge-doppelganger-bg);
+}
+
+.badge--ghost {
+  color: var(--badge-ghost-fg);
+  background: var(--badge-ghost-bg);
+}
+
+.badge--zombie {
+  color: var(--badge-zombie-fg);
+  background: var(--badge-zombie-bg);
+}
+
+.badge--dormant,
+.badge--dust {
+  color: var(--badge-dormant-fg);
+  background: var(--badge-dormant-bg);
+}
+
+.badge--tamed {
+  color: var(--badge-tamed-fg);
+  background: var(--badge-tamed-bg);
+}

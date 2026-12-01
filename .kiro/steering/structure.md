@@ -1,4 +1,4 @@
-# Structure — Zombie Subscriptions
+﻿# Structure — Zombie Subscriptions
 
 ```
 zombie-subscriptions/
@@ -35,9 +35,11 @@ zombie-subscriptions/
 │   │   └── detection.property.test.ts   # fast-check property tests
 │   │
 │   ├── monsters/               # domain model after classification
-│   │   ├── Monster.ts          # Monster interface (id, type[], charge, state)
-│   │   ├── monsterStore.ts     # Preact signals store (hunt state machine)
-│   │   └── savedCounter.ts     # accumulates annual savings as monsters are killed
+│   │   ├── Monster.ts          # Monster (id, types[], charge, state), weaponFor
+│   │   ├── huntMachine.ts      # pure transitions + reducer + undo (dormant → tamed | zombie → killed)
+│   │   ├── monsterStore.ts     # Preact signals store around the reducer
+│   │   ├── savedCounter.ts     # Saved per year, one total per currency
+│   │   └── parseSession.ts     # phases, parser questions, parse options, row errors
 │   │
 │   ├── killkit/                # cancel recipes and letter templates
 │   │   ├── types.ts            # KillKit interface
@@ -51,14 +53,24 @@ zombie-subscriptions/
 │   │   └── exportIcs.ts        # generate .ics calendar reminder
 │   │
 │   ├── ui/                     # Preact components
-│   │   ├── App.tsx             # root; routes between Landing, Hunt, Report
+│   │   ├── App.tsx             # root; routes by phase; the only <h1>
+│   │   ├── uiState.ts          # which dialog is open (dossier, kill view, privacy)
+│   │   │
+│   │   ├── common/             # Modal (focus trap), motion (reduced-motion signal), TypeBadge
+│   │   ├── art/                # hand-made inline SVG: hound, graves, monsters, weapons, trophy
+│   │   ├── parserDialogs/      # column mapping, date format and sign questions
 │   │   │
 │   │   ├── landing/
-│   │   │   ├── Landing.tsx     # drop zone + demo button
+│   │   │   ├── Landing.tsx     # drop zone + file input + demo button + privacy link
+│   │   │   ├── PrivacyDialog.tsx  # connect-src 'none' and how to check it
+│   │   │   ├── fileIntake.ts   # .csv/.txt, 5 MB, File.text()
+│   │   │   ├── demo.ts         # demo CSV bundled with ?raw
 │   │   │   └── Landing.css
 │   │   │
 │   │   ├── graveyard/
-│   │   │   ├── Graveyard.tsx   # renders the monster rows
+│   │   │   ├── Graveyard.tsx   # graves rise one by one; Tamed and Laid to rest pens
+│   │   │   ├── Hud.tsx         # Saved per year (aria-live), Undo, End the hunt
+│   │   │   ├── SkippedRows.tsx # "N rows skipped" with line numbers and reasons
 │   │   │   ├── HoundAnimation.tsx   # parsing progress; respects prefers-reduced-motion
 │   │   │   ├── GraveRow.tsx    # single grave + rising monster
 │   │   │   └── Graveyard.css
@@ -70,7 +82,8 @@ zombie-subscriptions/
 │   │   │   └── Dossier.css
 │   │   │
 │   │   ├── killview/
-│   │   │   ├── KillView.tsx    # weapon + kill kit; "I cancelled it" button
+│   │   │   ├── KillView.tsx    # weapon, kill-kit slot, "I cancelled it", dust
+│   │   │   ├── KillKitSlot.tsx # EMPTY on purpose: the kill-kit spec fills it in
 │   │   │   └── KillView.css
 │   │   │
 │   │   └── report/
