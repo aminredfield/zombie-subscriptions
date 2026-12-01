@@ -126,14 +126,16 @@ Raw descriptors are noisy. Common patterns:
 Normalisation steps:
 1. Strip known processor prefixes (`PAYPL *`, `SQ *`, `PP *`, `TST *`).
 2. Remove trailing sequences that look like reference numbers (`\b\d{6,}\b`).
-3. Remove trailing city/country tokens (last 1–2 uppercase tokens after a space if they match a known country code or city list — keep the list short and fictional-brand-safe).
+3. Remove trailing city/country tokens (last 1–2 uppercase tokens after a space if they match a known country code or city list — keep the list short and fictional-brand-safe). Strip a trailing country code only after a city token or when the descriptor has at least 3 tokens, so `HOLLOW TV` is not read as `Hollow` + Tuvalu.
 4. Collapse runs of spaces; trim; title-case.
 
-A descriptor is a **Ghost** when, after normalisation, no readable merchant name remains. Specifically, it is a Ghost if the normalised result:
+A descriptor is a **Ghost** when no readable merchant name remains. Test the **raw** descriptor (normalisation strips reference digits, so `"PMT 004471"` would shrink to a harmless-looking `"Pmt"`). It is a Ghost if the raw descriptor:
 
 - contains fewer than 3 letters, or
-- is mostly digits or symbols (e.g. `"PP*8837XQ"`, `"PMT 004471"`), or
+- is mostly digits or symbols: non-letter, non-space characters outnumber letters (e.g. `"PP*8837XQ"`, `"PMT 004471"`), or
 - consists of only a processor prefix with no meaningful token after it.
+
+A group of charges is a Ghost only when every distinct raw descriptor in it is unreadable. There is no short-name shortcut: a readable three-letter name such as `"VEX"` is not a Ghost.
 
 A readable but unfamiliar name such as `"Grimbyte Cloud"` is **not** a Ghost — unfamiliarity alone is not a signal. If the descriptor maps to any entry in the bundled known-merchant map, it is never a Ghost regardless of how noisy the raw string looks.
 

@@ -4,14 +4,79 @@
  *
  * Runs the same checks as the pre-commit-check Kiro hook.
  * Can also be invoked directly: node scripts/pre-commit-check.mjs
+ *
+ * As a UserPromptSubmit hook, Kiro ignores `matcher` and runs this script on
+ * every prompt, passing JSON on stdin. The guard below skips (exit 0, one
+ * line) unless the prompt text contains "pre-commit check". With no stdin
+ * (direct run), the guard is bypassed and the checks always run.
  */
 import { execSync } from 'node:child_process';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stdin } from 'node:process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const cwd = join(__dirname, '..');
+
+// ── Hook guard ────────────────────────────────────────────────────────────────
+const TRIGGER = /pre[\s_-]?commit[\s_-]?check/i;
+const PROMPT_KEYS = ['prompt', 'user_prompt', 'userPrompt', 'message', 'text', 'input'];
+
+/** Read stdin without hanging: resolves '' on a TTY or after a short idle timeout. */
+function readStdin(timeoutMs = 300) {
+  if (stdin.isTTY) return Promise.resolve('');
+  return new Promise((resolve) => {
+    let data = '';
+    const done = () => {
+      clearTimeout(timer);
+      stdin.destroy();
+      resolve(data);
+    };
+    const timer = setTimeout(done, timeoutMs);
+    stdin.setEncoding('utf8');
+    stdin.on('data', (chunk) => {
+      data += chunk;
+    });
+    stdin.on('end', done);
+    stdin.on('error', done);
+  });
+}
+
+/** All string values in a parsed JSON value. */
+function collectStrings(value, out = []) {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) value.forEach((v) => collectStrings(v, out));
+  else if (value && typeof value === 'object') {
+    Object.values(value).forEach((v) => collectStrings(v, out));
+  }
+  return out;
+}
+
+/**
+ * Extract the prompt text from the hook payload. Prefers known prompt keys so
+ * unrelated context strings (paths, hook names) cannot trigger a run; falls
+ * back to all string values only when no known key is present.
+ */
+function promptTextOf(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw; // not JSON: treat the whole payload as the prompt
+  }
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const known = PROMPT_KEYS.filter((k) => typeof parsed[k] === 'string').map((k) => parsed[k]);
+    if (known.length > 0) return known.join('\n');
+  }
+  return collectStrings(parsed).join('\n');
+}
+
+const hookInput = (await readStdin()).trim();
+if (hookInput && !TRIGGER.test(promptTextOf(hookInput))) {
+  console.log('pre-commit-check: skipped (prompt does not contain "pre-commit check").');
+  process.exit(0);
+}
 
 const results = [];
 let allPass = true;

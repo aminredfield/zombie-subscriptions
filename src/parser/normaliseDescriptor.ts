@@ -89,11 +89,17 @@ export function normaliseDescriptor(raw: string): string {
   // 2. Strip trailing reference numbers (6+ digit sequences)
   s = s.replace(/\s*\b\d{6,}\b\s*$/, '');
 
-  // 3. Strip trailing country code (exactly 2 uppercase letters)
+  // 3. Strip trailing country code — only when:
+  //    (a) the descriptor has at least 3 tokens, OR
+  //    (b) the token before the country code is a known city token.
+  //    This prevents "HOLLOW TV" (TV = Tuvalu) from becoming "Hollow".
   const tokens = s.trim().split(/\s+/);
   if (tokens.length > 1) {
     const last = tokens[tokens.length - 1] ?? '';
-    if (/^[A-Z]{2}$/.test(last) && COUNTRY_CODES.has(last)) {
+    const secondLast = tokens.length >= 2 ? (tokens[tokens.length - 2] ?? '').toUpperCase() : '';
+    const lastIsCountry = /^[A-Z]{2}$/.test(last) && COUNTRY_CODES.has(last);
+    const precedingIsCity = CITY_TOKENS.has(secondLast);
+    if (lastIsCountry && (tokens.length >= 3 || precedingIsCity)) {
       tokens.pop();
       s = tokens.join(' ');
     }

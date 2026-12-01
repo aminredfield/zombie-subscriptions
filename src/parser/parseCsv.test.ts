@@ -205,6 +205,28 @@ describe('normaliseDescriptor', () => {
     const once = normaliseDescriptor('GRIMBYTE CLOUD 4829301');
     expect(normaliseDescriptor(once)).toBe(once);
   });
+
+  // Review item 8: a trailing country code is stripped only after a city token
+  // or when the descriptor has at least 3 tokens.
+  it('keeps "TV" in a two-token name: HOLLOW TV is not "Hollow"', () => {
+    expect(normaliseDescriptor('HOLLOW TV')).toBe('Hollow Tv');
+  });
+  it('strips a country code after a city token (two tokens)', () => {
+    expect(normaliseDescriptor('LONDON GB')).toBe('London');
+  });
+  it('strips a country code when there are at least 3 tokens', () => {
+    expect(normaliseDescriptor('HAUNT COFFEE GB')).toBe('Haunt Coffee');
+  });
+  it('strips city and country together', () => {
+    expect(normaliseDescriptor('GRIMBYTE CLOUD LONDON GB')).toBe('Grimbyte Cloud');
+  });
+  it('still keeps a two-token name that ends in a non-country word', () => {
+    expect(normaliseDescriptor('WRAITH READS')).toBe('Wraith Reads');
+  });
+  it('HOLLOW TV is stable when normalised twice', () => {
+    const once = normaliseDescriptor('HOLLOW TV');
+    expect(normaliseDescriptor(once)).toBe(once);
+  });
 });
 
 describe('normaliseDescriptor PBT-3 idempotency', () => {
