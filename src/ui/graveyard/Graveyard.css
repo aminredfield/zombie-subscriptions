@@ -143,3 +143,11 @@
   margin: var(--space-5) auto;
   text-align: center;
 }
+.grave__billing {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.trap-hint {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}

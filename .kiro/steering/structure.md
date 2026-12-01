@@ -39,24 +39,28 @@ zombie-subscriptions/
 │   │   ├── huntMachine.ts      # pure transitions + reducer + undo (dormant → tamed | zombie → killed)
 │   │   ├── monsterStore.ts     # Preact signals store around the reducer
 │   │   ├── savedCounter.ts     # Saved per year, one total per currency
+│   │   ├── reportText.ts       # end-of-hunt .txt report (no statement rows)
 │   │   └── parseSession.ts     # phases, parser questions, parse options, row errors
 │   │
-│   ├── killkit/                # cancel recipes and letter templates
-│   │   ├── types.ts            # KillKit interface
-│   │   ├── recipes.ts          # static map: normalised merchant → KillKit
-│   │   ├── letterTemplate.ts   # cancellation letter builder
-│   │   └── disputeTemplate.ts  # dispute letter builder
+│   ├── killkit/                # cancel recipes and letter templates (static; no monster state)
+│   │   ├── types.ts            # Recipe, FrictionTrap, LetterInput, KitPlan
+│   │   ├── recipes.ts          # static map: normalised merchant → Recipe (.example URLs); generic fallback
+│   │   ├── kitPlan.ts          # per-type notes: Ghost find-out steps, Doppelganger twin, Vampire rise, Trap dates
+│   │   ├── letterTemplate.ts   # cancellation letter builder + last-4 validation
+│   │   └── disputeTemplate.ts  # dispute letter builder (no law citations, no promises)
 │   │
-│   ├── traps/                  # Trap monster (email/manual entry path)
-│   │   ├── parseSignupEmail.ts # extract trial-end date from pasted email text
-│   │   ├── trapStore.ts        # Preact signals store for user-entered traps
-│   │   └── exportIcs.ts        # generate .ics calendar reminder
+│   ├── traps/                  # Trap monster (email/manual entry path; never from the statement)
+│   │   ├── parseSignupEmail.ts # wraps detection/trap.ts extractTrialFromEmail + interval guess
+│   │   ├── trapForm.ts         # "Add a trap" form values → createTrap, field errors
+│   │   ├── trapStore.ts        # Preact signals store for user-entered traps; trapToCharge
+│   │   └── exportIcs.ts        # RFC 5545 .ics reminder (alarm 2 days before the trial ends)
 │   │
 │   ├── ui/                     # Preact components
 │   │   ├── App.tsx             # root; routes by phase; the only <h1>
-│   │   ├── uiState.ts          # which dialog is open (dossier, kill view, privacy)
+│   │   ├── uiState.ts          # which dialog is open (dossier, kill view, privacy, add trap)
 │   │   │
-│   │   ├── common/             # Modal (focus trap), motion (reduced-motion signal), TypeBadge
+│   │   ├── common/             # Modal (focus trap), motion (reduced-motion signal), TypeBadge, download
+│   │   ├── traps/              # AddTrapDialog (manual entry or pasted signup email)
 │   │   ├── art/                # hand-made inline SVG: hound, graves, monsters, weapons, trophy
 │   │   ├── parserDialogs/      # column mapping, date format and sign questions
 │   │   │
@@ -78,12 +82,16 @@ zombie-subscriptions/
 │   │   ├── dossier/
 │   │   │   ├── Dossier.tsx     # monster detail panel / modal
 │   │   │   ├── PriceChart.tsx  # SVG chart for Vampire price history
-│   │   │   ├── Interrogation.tsx   # "Do you still use it?" UI
+│   │   │   ├── Interrogation.tsx   # "Do you still use it?" UI (Ghost and Trap wording)
+│   │   │   ├── TrapDetails.tsx # the trial a Trap stands for (instead of a charge list)
 │   │   │   └── Dossier.css
 │   │   │
 │   │   ├── killview/
 │   │   │   ├── KillView.tsx    # weapon, kill-kit slot, "I cancelled it", dust
-│   │   │   ├── KillKitSlot.tsx # EMPTY on purpose: the kill-kit spec fills it in
+│   │   │   ├── KillKitSlot.tsx # the slot; renders KillKit
+│   │   │   ├── KillKit.tsx     # recipe, notes, .ics, letter fields
+│   │   │   ├── LetterBlock.tsx # read-only letter, Copy ("Copied"), Download .txt
+│   │   │   ├── clipboard.ts    # copy with an "unavailable" fallback
 │   │   │   └── KillView.css
 │   │   │
 │   │   └── report/

@@ -9,6 +9,49 @@ const WEAPON_PHRASE: Record<Weapon, string> = {
   salt: 'salt',
   mirror: 'the mirror',
   silver: 'silver',
+  key: 'the key',
+};
+
+interface Wording {
+  question: string;
+  yes: string;
+  no: string;
+  hint: string;
+  zombie: string;
+}
+
+function wordingFor(monster: Monster): Wording {
+  if (monster.types.includes('Trap')) {
+    return {
+      question: 'Will you keep it after the trial?',
+      yes: "Yes, I'll keep it",
+      no: "No, I won't keep it",
+      hint: 'Only you know. If you will not keep it, cancel before the trial ends.',
+      zombie: 'You will not keep it. Cancel it before the trial ends, then kill it.',
+    };
+  }
+  if (monster.types.includes('Ghost')) {
+    return {
+      question: 'Do you recognise this charge?',
+      yes: 'Yes, I know it and still use it',
+      no: "No, I don't recognise it",
+      hint: 'Only you know. A statement cannot say who is behind a charge like this.',
+      zombie: 'You do not recognise it. Find out who it is, cancel it, then kill it.',
+    };
+  }
+  return {
+    question: 'Do you still use it?',
+    yes: 'Yes, I still use it',
+    no: "No, I don't use it",
+    hint: "Only you know. A statement can't tell.",
+    zombie: 'You can kill it once you have cancelled it.',
+  };
+}
+
+const STATE_HEADING: Record<Exclude<Monster['state'], 'dormant'>, string> = {
+  tamed: 'Tamed',
+  zombie: 'It is a Zombie now',
+  killed: 'Laid to rest',
 };
 
 /**
@@ -21,33 +64,33 @@ export function Interrogation({ monster }: { monster: Monster }) {
   const canUndo = pending?.id === id;
   const annual = formatMoney(charge.annualCost, charge.currency);
   const weapon = weaponFor(monster.types);
+  const words = wordingFor(monster);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const statusRef = useRef<HTMLParagraphElement>(null);
   const previous = useRef(state);
 
   // After an answer the buttons change; move focus so keyboard and screen reader users keep their place.
   useEffect(() => {
     if (previous.current === state) return;
     previous.current = state;
-    (statusRef.current ?? headingRef.current)?.focus();
+    headingRef.current?.focus();
   }, [state]);
 
   return (
     <section class="interrogation" aria-labelledby="interrogation-title">
       <h3 id="interrogation-title" ref={headingRef} tabIndex={-1}>
-        Do you still use it?
+        {state === 'dormant' ? words.question : STATE_HEADING[state]}
       </h3>
 
       {state === 'dormant' && (
         <>
-          <p class="muted">Only you know. A statement can't tell.</p>
+          <p class="muted">{words.hint}</p>
           <div class="dialog-actions">
             <button type="button" class="btn btn--primary" onClick={() => tame(id)}>
-              Yes, I still use it
+              {words.yes}
             </button>
             <button type="button" class="btn" onClick={() => zombify(id)}>
-              No, I don't use it
+              {words.no}
             </button>
           </div>
         </>
@@ -55,9 +98,7 @@ export function Interrogation({ monster }: { monster: Monster }) {
 
       {state === 'tamed' && (
         <>
-          <p ref={statusRef} tabIndex={-1} role="status">
-            Tamed. It moves to the Tamed pen and is never counted as saved.
-          </p>
+          <p role="status">Tamed. It moves to the Tamed pen and is never counted as saved.</p>
           <div class="dialog-actions">
             {canUndo && (
               <button type="button" class="btn" onClick={undo}>
@@ -73,9 +114,7 @@ export function Interrogation({ monster }: { monster: Monster }) {
 
       {state === 'zombie' && (
         <>
-          <p ref={statusRef} tabIndex={-1} role="status">
-            It is a Zombie now. You can kill it once you have cancelled it.
-          </p>
+          <p role="status">{words.zombie}</p>
           <div class="dialog-actions">
             <button type="button" class="btn btn--danger" onClick={() => (dossierView.value = 'kill')}>
               Kill it with {WEAPON_PHRASE[weapon]}
@@ -89,9 +128,7 @@ export function Interrogation({ monster }: { monster: Monster }) {
 
       {state === 'killed' && (
         <>
-          <p ref={statusRef} tabIndex={-1} role="status">
-            Laid to rest. It no longer eats {annual} a year.
-          </p>
+          <p role="status">Laid to rest. It no longer eats {annual} a year.</p>
           {canUndo && (
             <div class="dialog-actions">
               <button type="button" class="btn" onClick={undo}>

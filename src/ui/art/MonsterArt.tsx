@@ -24,6 +24,7 @@ export function MonsterArt({ kind, size = 64, title, class: className }: Monster
       {kind === 'Vampire' && <Vampire />}
       {kind === 'Doppelganger' && <Doppelganger />}
       {kind === 'Ghost' && <Ghost />}
+      {kind === 'Trap' && <Trap />}
       {kind === 'Dormant' && <Dormant />}
       {kind === 'Dust' && <Dust />}
     </svg>
@@ -89,6 +90,19 @@ function Ghost() {
   );
 }
 
+function Trap() {
+  return (
+    <g>
+      <path d="M10 56 L16 34 H48 L54 56 Z" fill="#6b4a1e" />
+      <path d="M16 34 L22 18 H42 L48 34 Z" fill="#9a6b2c" />
+      <path d="M22 18 L26 10 H38 L42 18 Z" fill="#c58f3e" />
+      <path d="M12 56 L20 40 M52 56 L44 40 M24 34 L28 46 M40 34 L36 46" stroke="#2b1a08" stroke-width="2" stroke-linecap="round" fill="none" />
+      <path d="M22 40 l4 4 l4 -4 l4 4 l4 -4 l4 4" stroke="#f5e1b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+      <circle cx="26" cy="26" r="2" fill="#2b1a08" />
+      <circle cx="38" cy="26" r="2" fill="#2b1a08" />
+    </g>
+  );
+}
 function Dormant() {
   return (
     <g>

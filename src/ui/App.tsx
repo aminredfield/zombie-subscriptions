@@ -7,7 +7,8 @@ import { Landing } from './landing/Landing.js';
 import { PrivacyDialog } from './landing/PrivacyDialog.js';
 import { ParserQuestion } from './parserDialogs/ParserQuestion.js';
 import { Report } from './report/Report.js';
-import { openMonsterId, privacyOpen } from './uiState.js';
+import { AddTrapDialog } from './traps/AddTrapDialog.js';
+import { openMonsterId, privacyOpen, trapDialogOpen } from './uiState.js';
 import './App.css';
 
 /** Routes between the screens by session phase. One <h1>; every screen heading is an <h2>. */
@@ -31,6 +32,7 @@ export function App() {
       </main>
 
       {privacyOpen.value && <PrivacyDialog />}
+      {current === 'hunt' && trapDialogOpen.value && <AddTrapDialog />}
       {current === 'hunt' && openMonster && <Dossier monster={openMonster} />}
     </>
   );

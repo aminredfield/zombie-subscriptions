@@ -31,6 +31,10 @@
   background: var(--badge-zombie-bg);
 }
 
+.badge--trap {
+  color: var(--badge-trap-fg);
+  background: var(--badge-trap-bg);
+}
 .badge--dormant,
 .badge--dust {
   color: var(--badge-dormant-fg);

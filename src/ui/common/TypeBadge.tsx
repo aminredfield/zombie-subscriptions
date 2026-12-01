@@ -8,6 +8,7 @@ const LABEL: Record<BadgeKind, string> = {
   Doppelganger: 'Doppelganger',
   Ghost: 'Ghost',
   Zombie: 'Zombie',
+  Trap: 'Trap',
   Dormant: 'Dormant',
   Dust: 'Dust',
   Tamed: 'Tamed',

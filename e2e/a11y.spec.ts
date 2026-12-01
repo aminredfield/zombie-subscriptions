@@ -42,7 +42,7 @@ test.describe('accessibility (axe)', () => {
   test('dossier of a Ghost, and of a Doppelganger', async ({ page }) => {
     await startDemo(page);
     await gravesRisen(page);
-    await page.getByRole('button', { name: /^Pmt / }).click();
+    await grave(page, 'PMT 009182').click();
     await expect(page.getByRole('dialog')).toContainText('Unknown recurring charge — check it.');
     await expectNoSeriousViolations(page, 'the Ghost dossier');
     await page.keyboard.press('Escape');
@@ -72,6 +72,47 @@ test.describe('accessibility (axe)', () => {
     await page.getByRole('button', { name: 'End the hunt' }).click();
     await expect(page.getByRole('heading', { name: 'End of the hunt' })).toBeVisible();
     await expectNoSeriousViolations(page, 'the report');
+  });
+
+  test('add-trap dialog (with errors), trap grave, trap kill kit, Ghost and Doppelganger kits', async ({ page }) => {
+    await startDemo(page);
+    await gravesRisen(page);
+    await page.getByRole('button', { name: 'Add a trap' }).click();
+    const form = page.getByRole('dialog', { name: 'Add a trap' });
+    await expect(form).toBeVisible();
+    await expectNoSeriousViolations(page, 'the add-trap dialog');
+    await form.getByRole('button', { name: 'Add' }).click();
+    await expect(form.getByRole('alert').first()).toBeVisible();
+    await expectNoSeriousViolations(page, 'the add-trap dialog with errors');
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await form.getByLabel('Service name').fill('Vexa Play');
+    await form.getByLabel('Trial ends on').fill(iso);
+    await form.getByLabel('Price after the trial').fill('9.99');
+    await form.getByLabel('Currency').fill('USD');
+    await form.getByRole('button', { name: 'Add' }).click();
+    await expect(grave(page, 'Vexa Play')).toBeVisible();
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    await expectNoSeriousViolations(page, 'the graveyard with a trap');
+    await grave(page, 'Vexa Play').click();
+    await expectNoSeriousViolations(page, 'the trap dossier');
+    await page.getByRole('button', { name: /^No/ }).click();
+    await page.getByRole('button', { name: /^Kill it with/ }).click();
+    await expectNoSeriousViolations(page, 'the trap kill kit');
+    await page.keyboard.press('Escape');
+
+    await grave(page, 'PMT 009182').click();
+    await page.getByRole('button', { name: /^No/ }).click();
+    await page.getByRole('button', { name: /^Kill it with/ }).click();
+    await page.getByLabel('Last 4 digits of the card').fill('12');
+    await expectNoSeriousViolations(page, 'the Ghost kill kit with a last-4 error');
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: /^Grimbyte Cloud billed on the 28th / }).click();
+    await page.getByRole('button', { name: /^No/ }).click();
+    await page.getByRole('button', { name: /^Kill it with/ }).click();
+    await expectNoSeriousViolations(page, 'the Doppelganger kill kit');
   });
 
   test('parser question dialogs', async ({ page }) => {

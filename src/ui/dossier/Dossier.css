@@ -40,7 +40,7 @@
 }
 
 .explain__block > p + p,
-.explain__block > p + .chart,
+.explain__block > p + .chart-wrap,
 .explain__block > p + .explain__list {
   margin-top: var(--space-3);
 }
@@ -52,11 +52,25 @@
   list-style: disc;
 }
 
+.chart-wrap {
+  width: 100%;
+  max-width: 32rem;
+}
+
 .chart {
   display: block;
-  width: 100%;
-  max-width: 28rem;
+  max-width: 100%;
   height: auto;
+}
+
+.trap-details {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.trap-details dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .note {

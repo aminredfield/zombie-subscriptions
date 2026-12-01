@@ -121,8 +121,13 @@ describe('Dossier content', () => {
   it('explains a Ghost with the agreed wording and the raw descriptor, never "fraud"', () => {
     open(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
     expect(dialogText()).toContain('Unknown recurring charge — check it.');
-    expect(screen.getByText('PMT 009182').tagName.toLowerCase()).toBe('code');
+    expect(screen.getByText('PMT 009182', { selector: 'code' })).toBeTruthy();
     expect(dialogText()).not.toMatch(/fraud/i);
+  });
+
+  it('titles a Ghost with its raw statement text, not the normalised name', () => {
+    open(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    expect(screen.getByRole('heading', { level: 2, name: 'PMT 009182' })).toBeTruthy();
   });
 
   it('shows the currency-conversion note when present', () => {
@@ -185,10 +190,27 @@ describe('Interrogation', () => {
     expect(dialogText()).toContain('You said you don\'t use it');
   });
 
-  it('moves focus to the new status text after an answer', async () => {
+  it('after "No" the heading changes from the question to the Zombie state, and gets focus', async () => {
     open(mkCharge({ id: 'a' }));
     fireEvent.click(screen.getByRole('button', { name: /^No/ }));
-    await waitFor(() => expect((document.activeElement as HTMLElement).textContent).toContain('Zombie now'));
+    const heading = screen.getByRole('heading', { level: 3, name: 'It is a Zombie now' });
+    expect(screen.queryByRole('heading', { name: 'Do you still use it?' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it('after "Yes" the heading says Tamed', () => {
+    open(mkCharge({ id: 'a' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
+    expect(screen.getByRole('heading', { level: 3, name: 'Tamed' })).toBeTruthy();
+  });
+
+  it('asks a Ghost "Do you recognise this charge?"', () => {
+    open(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    expect(screen.getByRole('heading', { name: 'Do you recognise this charge?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Yes, I know it and still use it' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: "No, I don't recognise it" }));
+    expect(monsters.value[0]?.state).toBe('zombie');
+    expect(screen.getByRole('heading', { name: 'It is a Zombie now' })).toBeTruthy();
   });
 
   it('taming can be undone', () => {
@@ -237,11 +259,13 @@ describe('Kill view', () => {
     expect(screen.getByText('Wooden stake', { selector: 'strong' })).toBeTruthy();
   });
 
-  it('has the clearly marked empty kill-kit slot', () => {
+  it('fills the kill-kit slot with a recipe and both letters', () => {
     toKillView(mkCharge({ id: 'a' }));
     const slot = screen.getByRole('dialog').querySelector('[data-slot="kill-kit"]');
     expect(slot).not.toBeNull();
-    expect(slot?.textContent).toContain('coming in the next update');
+    expect(screen.getByRole('heading', { name: /^How to cancel/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cancellation letter' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Dispute message' })).toBeTruthy();
   });
 
   it('"I cancelled it" turns it to dust and raises the saved counter by its annual cost', () => {
@@ -266,7 +290,7 @@ describe('Kill view', () => {
     toKillView(mkCharge({ id: 'a' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back to the dossier' }));
     expect(dossierView.value).toBe('dossier');
-    expect(screen.getByRole('heading', { name: 'Do you still use it?' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'It is a Zombie now' })).toBeTruthy();
   });
 });
 

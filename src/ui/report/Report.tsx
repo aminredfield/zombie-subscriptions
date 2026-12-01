@@ -1,3 +1,5 @@
+import { buildReportText, REPORT_FILENAME } from '../../monsters/reportText.js';
+import { downloadText } from '../common/download.js';
 import { backToHunt } from '../../monsters/parseSession.js';
 import { monsters, saved } from '../../monsters/monsterStore.js';
 import { WEAPON_NAME, weaponFor } from '../../monsters/Monster.js';
@@ -61,7 +63,7 @@ export function Report() {
               <li key={m.id} class="trophy">
                 <TrophyArt size={44} />
                 <div>
-                  <strong>{m.charge.merchant}</strong>
+                  <strong>{m.name}</strong>
                   <p class="muted">
                     {WEAPON_NAME[weaponFor(m.types)]} · saved {formatMoney(m.charge.annualCost, m.charge.currency)} / year
                   </p>
@@ -73,7 +75,14 @@ export function Report() {
       </section>
 
       <div class="report__actions">
-        <button type="button" class="btn btn--primary" onClick={backToHunt}>
+        <button
+          type="button"
+          class="btn btn--primary"
+          onClick={() => downloadText(REPORT_FILENAME, buildReportText(all, new Date()))}
+        >
+          Download report
+        </button>
+        <button type="button" class="btn" onClick={backToHunt}>
           Back to the graveyard
         </button>
         <button type="button" class="btn" onClick={startOver}>

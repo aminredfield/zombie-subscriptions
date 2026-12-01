@@ -1,4 +1,4 @@
-/**
+﻿/**
  * types.ts — All shared types for the monster detection layer.
  * No logic; pure type declarations.
  */
@@ -67,9 +67,11 @@ export interface Trap {
   service: string;
   /** ISO date string. */
   trialEndDate: string;
-  /** Minor units. */
+  /** Minor units charged each period after the trial. */
   price: number;
   currency: string;
+  /** How often it charges after the trial. */
+  interval: 'monthly' | 'yearly';
 }
 
 export interface TrapSuggestion {

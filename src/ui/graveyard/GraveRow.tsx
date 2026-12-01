@@ -1,8 +1,9 @@
-﻿import { primaryType, type Monster } from '../../monsters/Monster.js';
+import { primaryType, type Monster } from '../../monsters/Monster.js';
 import { formatMoney, formatPerPeriod } from '../../utils/currency.js';
 import type { ArtKind } from '../art/MonsterArt.js';
 import { MonsterArt } from '../art/MonsterArt.js';
 import { TypeBadge, type BadgeKind } from '../common/TypeBadge.js';
+import { billingDay, daysUntil, formatCountdown } from '../../utils/date.js';
 import { openDossier } from '../uiState.js';
 
 /** Badges for a monster: its types, "Dormant" when the data gives none, "Tamed" once tamed. */
@@ -13,12 +14,18 @@ export function badgesFor(monster: Monster): BadgeKind[] {
   return badges;
 }
 
+/** "billed on the 15th": tells apart two graves with the same name. */
+function billedOn(monster: Monster): string {
+  const last = monster.charge.transactions[monster.charge.transactions.length - 1];
+  return last ? billingDay(monster.charge.interval, last.date) : '';
+}
+
 /**
  * One grave: a tombstone button that opens the dossier. Its accessible name is its own visible
  * text (name, amount, annual cost, badges), so the label always matches what is on screen.
  */
 export function GraveRow({ monster }: { monster: Monster }) {
-  const { charge, state, types } = monster;
+  const { charge, state, types, trap } = monster;
   const art: ArtKind = state === 'killed' ? 'Dust' : (primaryType(types) ?? 'Dormant');
   const annual = formatMoney(charge.annualCost, charge.currency);
   const rising = state === 'dormant' || state === 'zombie';
@@ -31,10 +38,13 @@ export function GraveRow({ monster }: { monster: Monster }) {
       onClick={() => openDossier(monster.id)}
     >
       <MonsterArt kind={art} size={72} class="grave__art" />
-      <span class="grave__name">{charge.merchant}</span>{' '}
+      <span class="grave__name">{monster.name}</span>{' '}
+      <span class="grave__billing">
+        {trap ? formatCountdown(daysUntil(trap.trialEndDate, new Date())) : billedOn(monster)}
+      </span>{' '}
       <span class="grave__amount">{formatPerPeriod(charge.latestAmount, charge.currency, charge.interval)}</span>{' '}
       <span class="grave__annual">
-        {state === 'killed' ? `saved ${annual} / year` : `eats ${annual} / year`}
+        {state === 'killed' ? `saved ${annual} / year` : trap ? `would cost ${annual} / year` : `eats ${annual} / year`}
       </span>{' '}
       <span class="grave__badges">
         {badgesFor(monster).map((kind) => (

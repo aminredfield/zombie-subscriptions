@@ -1,4 +1,4 @@
-﻿import { primaryType, type Monster } from '../../monsters/Monster.js';
+import { primaryType, type Monster } from '../../monsters/Monster.js';
 import { formatMoney, formatPerPeriod } from '../../utils/currency.js';
 import type { ArtKind } from '../art/MonsterArt.js';
 import { MonsterArt } from '../art/MonsterArt.js';
@@ -9,6 +9,7 @@ import { badgesFor } from '../graveyard/GraveRow.js';
 import { KillView } from '../killview/KillView.js';
 import { closeDossier, dossierView } from '../uiState.js';
 import { ChargeList } from './ChargeList.js';
+import { TrapDetails } from './TrapDetails.js';
 import { Interrogation } from './Interrogation.js';
 import { MonsterExplain } from './MonsterExplain.js';
 import './Dossier.css';
@@ -49,10 +50,10 @@ function DossierBody({ monster }: { monster: Monster }) {
         <MonsterArt kind={art} size={72} />
         <div class="stack">
           <h2 id="dossier-title" ref={heading} tabIndex={-1} data-autofocus>
-            {charge.merchant}
+            {monster.name}
           </h2>
           <p class="muted">
-            {formatPerPeriod(charge.latestAmount, charge.currency, charge.interval)} · eats{' '}
+            {formatPerPeriod(charge.latestAmount, charge.currency, charge.interval)} · {monster.trap ? 'would cost' : 'eats'}{' '}
             {formatMoney(charge.annualCost, charge.currency)} / year
           </p>
           <p class="dossier__badges">
@@ -72,7 +73,7 @@ function DossierBody({ monster }: { monster: Monster }) {
       )}
 
       <Interrogation monster={monster} />
-      <ChargeList charge={charge} />
+      {monster.trap ? <TrapDetails trap={monster.trap} /> : <ChargeList charge={charge} />}
 
       <button type="button" class="btn" onClick={closeDossier}>
         Close

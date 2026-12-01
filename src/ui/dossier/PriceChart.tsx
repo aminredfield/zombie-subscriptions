@@ -1,10 +1,29 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatMoney } from '../../utils/currency.js';
 import { formatDisplayDate } from '../../utils/date.js';
 import type { PricePoint } from './priceSeries.js';
 
-const W = 320;
-const H = 150;
-const PAD = { left: 12, right: 12, top: 26, bottom: 30 };
+/** Used until the real width is measured (and where nothing can be measured, as in tests). */
+const FALLBACK_W = 320;
+const H = 170;
+const PAD = { left: 14, right: 14, top: 30, bottom: 34 };
+const LABEL_SIZE = 13;
+
+/** The width of an element, kept current as it resizes. 0 until known. */
+function useWidth(ref: { current: HTMLElement | null }): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setWidth(Math.floor(el.getBoundingClientRect().width));
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
 
 export interface PriceChartProps {
   points: readonly PricePoint[];
@@ -23,6 +42,9 @@ export function chartSummary(points: readonly PricePoint[], currency: string): s
 
 /** Price per charge over time, drawn as inline SVG. Every value is also in the charge list. */
 export function PriceChart({ points, currency }: PriceChartProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const measured = useWidth(wrapRef);
+  const W = measured > 0 ? measured : FALLBACK_W;
   if (points.length === 0) return null;
 
   const minorValues = points.map((p) => p.minor);
@@ -37,7 +59,9 @@ export function PriceChart({ points, currency }: PriceChartProps) {
   const innerH = H - PAD.top - PAD.bottom;
   const x = (i: number): number => {
     const t = times[i];
-    return PAD.left + (t === undefined || Number.isNaN(t) ? i / Math.max(points.length - 1, 1) : (t - t0) / tSpan) * innerW;
+    return (
+      PAD.left + (t === undefined || Number.isNaN(t) ? i / Math.max(points.length - 1, 1) : (t - t0) / tSpan) * innerW
+    );
   };
   const y = (minor: number): number => PAD.top + (1 - (minor - lo) / span) * innerH;
 
@@ -48,40 +72,72 @@ export function PriceChart({ points, currency }: PriceChartProps) {
   const summary = chartSummary(points, currency);
 
   return (
-    <svg
-      class="chart"
-      viewBox={`0 0 ${W} ${H}`}
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label={summary}
-    >
-      <title>{summary}</title>
-      <line x1={PAD.left} x2={W - PAD.right} y1={y(hi)} y2={y(hi)} stroke="#3a4360" stroke-width="1" />
-      <line x1={PAD.left} x2={W - PAD.right} y1={y(lo)} y2={y(lo)} stroke="#3a4360" stroke-width="1" />
-      <path d={line} fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
-      {coords.map((c) => (
-        <circle key={`${c.p.date}-${c.cx}`} cx={c.cx} cy={c.cy} r="3.5" fill="#ffb3c1" />
-      ))}
-      {first && (
-        <text x={first.cx} y={first.cy - 9} fill="#eef1fa" font-size="11" font-family="system-ui, sans-serif" text-anchor="start">
-          {formatMoney(first.p.minor, currency)}
-        </text>
-      )}
-      {last && last !== first && (
-        <text x={last.cx} y={last.cy - 9} fill="#eef1fa" font-size="11" font-family="system-ui, sans-serif" text-anchor="end">
-          {formatMoney(last.p.minor, currency)}
-        </text>
-      )}
-      {first && (
-        <text x={PAD.left} y={H - 8} fill="#b4bcd2" font-size="10.5" font-family="system-ui, sans-serif" text-anchor="start">
-          {formatDisplayDate(first.p.date)}
-        </text>
-      )}
-      {last && last !== first && (
-        <text x={W - PAD.right} y={H - 8} fill="#b4bcd2" font-size="10.5" font-family="system-ui, sans-serif" text-anchor="end">
-          {formatDisplayDate(last.p.date)}
-        </text>
-      )}
-    </svg>
+    <div class="chart-wrap" ref={wrapRef}>
+      <svg
+        class="chart"
+        width={W}
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label={summary}
+      >
+        <title>{summary}</title>
+        <line x1={PAD.left} x2={W - PAD.right} y1={y(hi)} y2={y(hi)} stroke="#3a4360" stroke-width="1" />
+        <line x1={PAD.left} x2={W - PAD.right} y1={y(lo)} y2={y(lo)} stroke="#3a4360" stroke-width="1" />
+        <path d={line} fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        {coords.map((c) => (
+          <circle key={`${c.p.date}-${c.cx}`} cx={c.cx} cy={c.cy} r="3.5" fill="#ffb3c1" />
+        ))}
+        {first && (
+          <text
+            x={first.cx}
+            y={first.cy - 10}
+            fill="#eef1fa"
+            font-size={LABEL_SIZE}
+            font-family="system-ui, sans-serif"
+            text-anchor="start"
+          >
+            {formatMoney(first.p.minor, currency)}
+          </text>
+        )}
+        {last && last !== first && (
+          <text
+            x={last.cx}
+            y={last.cy - 10}
+            fill="#eef1fa"
+            font-size={LABEL_SIZE}
+            font-family="system-ui, sans-serif"
+            text-anchor="end"
+          >
+            {formatMoney(last.p.minor, currency)}
+          </text>
+        )}
+        {first && (
+          <text
+            x={PAD.left}
+            y={H - 10}
+            fill="#b4bcd2"
+            font-size={LABEL_SIZE}
+            font-family="system-ui, sans-serif"
+            text-anchor="start"
+          >
+            {formatDisplayDate(first.p.date)}
+          </text>
+        )}
+        {last && last !== first && (
+          <text
+            x={W - PAD.right}
+            y={H - 10}
+            fill="#b4bcd2"
+            font-size={LABEL_SIZE}
+            font-family="system-ui, sans-serif"
+            text-anchor="end"
+          >
+            {formatDisplayDate(last.p.date)}
+          </text>
+        )}
+      </svg>
+    </div>
   );
 }

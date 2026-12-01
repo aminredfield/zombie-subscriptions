@@ -5,7 +5,7 @@ export interface WeaponArtProps extends ArtProps {
   weapon: Weapon;
 }
 
-/** Stake, salt, mirror and silver. 96×96 viewBox. */
+/** Stake, salt, mirror, silver and key. 96×96 viewBox. */
 export function WeaponArt({ weapon, size = 96, title, class: className }: WeaponArtProps) {
   return (
     <svg
@@ -46,6 +46,16 @@ export function WeaponArt({ weapon, size = 96, title, class: className }: Weapon
           <circle cx="48" cy="38" r="24" fill="#bfe9ff" />
           <path d="M31 28 Q38 17 50 16" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" fill="none" />
           <path d="M36 52 Q44 58 56 54" stroke="#8fd0f0" stroke-width="2.5" stroke-linecap="round" fill="none" />
+        </g>
+      )}
+      {weapon === 'key' && (
+        <g>
+          <circle cx="32" cy="30" r="20" fill="#d4af37" stroke="#8a6d12" stroke-width="2.5" />
+          <circle cx="32" cy="30" r="9" fill="#10141f" />
+          <rect x="46" y="26" width="42" height="9" rx="3" fill="#d4af37" stroke="#8a6d12" stroke-width="2" />
+          <rect x="68" y="35" width="8" height="14" rx="2" fill="#d4af37" stroke="#8a6d12" stroke-width="2" />
+          <rect x="80" y="35" width="8" height="10" rx="2" fill="#d4af37" stroke="#8a6d12" stroke-width="2" />
+          <path d="M20 20 Q26 12 36 12" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" fill="none" />
         </g>
       )}
       {weapon === 'silver' && (

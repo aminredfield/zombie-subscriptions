@@ -21,6 +21,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
   const vampire = charge.monsters.find((m) => m.type === 'Vampire')?.vampire;
   const doppelganger = charge.monsters.find((m) => m.type === 'Doppelganger');
   const hasGhost = types.includes('Ghost');
+  const { trap } = monster;
   const hasData = types.some((t) => t !== 'Zombie');
 
   const siblings = (doppelganger?.doppelgangerIds ?? [])
@@ -94,7 +95,18 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
         </section>
       )}
 
-      {(state === 'zombie' || state === 'killed') && (
+      {trap && (
+        <section class="explain__block" aria-labelledby="explain-trap">
+          <h3 id="explain-trap">
+            <MonsterArt kind="Trap" size={28} /> Trap
+          </h3>
+          <p>
+            A free trial that is about to turn into a paid plan. You told us about it: a statement cannot show a
+            trial, so this was never read from your transactions.
+          </p>
+        </section>
+      )}
+      {(state === 'zombie' || state === 'killed') && !trap && (
         <section class="explain__block" aria-labelledby="explain-zombie">
           <h3 id="explain-zombie">
             <MonsterArt kind="Zombie" size={28} /> Zombie

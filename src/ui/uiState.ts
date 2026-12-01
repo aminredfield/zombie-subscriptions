@@ -14,6 +14,8 @@ export const openMonsterId = signal<string | null>(null);
 export const dossierView = signal<DossierView>('dossier');
 
 export const privacyOpen = signal<boolean>(false);
+/** The "Add a trap" dialog. */
+export const trapDialogOpen = signal<boolean>(false);
 
 export function openDossier(id: string): void {
   dossierView.value = 'dossier';
@@ -29,5 +31,6 @@ export function closeDossier(): void {
 export function startOver(): void {
   closeDossier();
   privacyOpen.value = false;
+  trapDialogOpen.value = false;
   resetSession();
 }

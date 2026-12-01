@@ -1,10 +1,11 @@
-/**
+﻿/**
  * monsterStore.ts
  * Preact-signals store for the hunt. In memory only; nothing is persisted.
  */
 
 import { computed, signal } from '@preact/signals';
 import type { RecurringCharge } from '../detection/types.js';
+import { clearTraps, trapToCharge, traps } from '../traps/trapStore.js';
 import { toMonster, type Monster } from './Monster.js';
 import {
   EMPTY_HUNT,
@@ -22,9 +23,11 @@ const snapshot = signal<HuntSnapshot>(EMPTY_HUNT);
 /** Charges found by detectAll, in detectAll's order (annual cost, then id). */
 export const charges = signal<readonly RecurringCharge[]>([]);
 
-export const monsters = computed<Monster[]>(() =>
-  charges.value.map((c) => toMonster(c, stateOf(snapshot.value, c.id))),
-);
+/** Detected charges first, then the traps the user added. */
+export const monsters = computed<Monster[]>(() => [
+  ...charges.value.map((c) => toMonster(c, stateOf(snapshot.value, c.id))),
+  ...traps.value.map((t) => toMonster(trapToCharge(t), stateOf(snapshot.value, t.id), t)),
+]);
 
 export const saved = computed<SavedEntry[]>(() => savedPerYear(monsters.value));
 
@@ -36,11 +39,13 @@ function dispatch(action: HuntAction): void {
 
 export function startHunt(found: readonly RecurringCharge[]): void {
   charges.value = found;
+  clearTraps();
   dispatch({ type: 'reset' });
 }
 
 export function resetHunt(): void {
   charges.value = [];
+  clearTraps();
   dispatch({ type: 'reset' });
 }
 

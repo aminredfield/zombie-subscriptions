@@ -12,6 +12,7 @@ const WEAPON_LINE: Record<Weapon, string> = {
   stake: 'A stake ends a Vampire that keeps drinking a little more each time.',
   salt: 'Salt drives off a Ghost that hides behind a name nobody can read.',
   mirror: 'A mirror shows a Doppelganger that it has a twin, so one of them has to go.',
+  key: 'The key locks a Trap before a free trial turns into a paid plan.',
   silver: 'Silver finishes a Zombie: something you pay for and no longer use.',
 };
 
@@ -38,7 +39,7 @@ function ArmedView({ monster, onBack }: { monster: Monster; onBack: () => void }
   return (
     <div class="kill stack">
       <h2 id="kill-title" ref={heading} tabIndex={-1}>
-        Kill {monster.charge.merchant}
+        Kill {monster.name}
       </h2>
 
       <div class="kill__weapon">
@@ -80,7 +81,7 @@ function DustView({ monster, onClose }: { monster: Monster; onClose: () => void 
   return (
     <div class="kill stack">
       <h2 id="kill-title" ref={heading} tabIndex={-1}>
-        {monster.charge.merchant} is dust
+        {monster.name} is dust
       </h2>
 
       <div class="kill__stage">

@@ -1,57 +1,84 @@
-/**
+﻿/**
  * trap.ts
  * User-entered free-trial reminders.
  *
- * Traps are NEVER inferred from the statement — only from manual entry
- * or a pasted signup email that the user confirms.
+ * Traps are NEVER inferred from the statement. They come from manual entry or
+ * from a pasted signup email whose suggestions the user confirms.
  */
 
 import type { Trap, TrapSuggestion } from './types.js';
 import { stableId } from './stableId.js';
+import { isRealDate, todayIso } from '../utils/date.js';
+
+export type TrapInterval = 'monthly' | 'yearly';
+
+export type TrapField = 'service' | 'trialEndDate' | 'price' | 'currency' | 'interval';
+
+/** A validation failure that names the form field it belongs to. */
+export class TrapValidationError extends Error {
+  readonly field: TrapField;
+
+  constructor(field: TrapField, message: string) {
+    super(message);
+    this.name = 'TrapValidationError';
+    this.field = field;
+  }
+}
 
 export interface CreateTrapParams {
   service: string;
-  trialEndDate: string; // ISO date string
-  price: number;        // minor units (non-negative integer)
-  currency: string;     // 3-character code
-}
-
-/** Validate an ISO date string. Returns true if parseable and in the future. */
-function isValidFutureDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const ms = Date.parse(s);
-  return !isNaN(ms);
+  /** ISO date "YYYY-MM-DD" on which the trial ends and billing starts. */
+  trialEndDate: string;
+  /** Minor units charged each period after the trial (non-negative integer). */
+  price: number;
+  /** 3-letter uppercase code. */
+  currency: string;
+  /** How often it charges after the trial. */
+  interval: TrapInterval;
+  /** The current time. Defaults to now; tests pass a fixed value. */
+  today?: Date;
 }
 
 /**
- * Create a validated Trap.
- * Throws an Error with a descriptive message if any field is invalid.
+ * Create a validated Trap. Throws TrapValidationError (with the field) when
+ * anything is wrong. A trial end date that already passed is rejected; today is fine.
  */
 export function createTrap(params: CreateTrapParams): Trap {
-  const { service, trialEndDate, price, currency } = params;
+  const { trialEndDate, price, currency, interval } = params;
+  const service = params.service.trim();
+  const today = todayIso(params.today ?? new Date());
 
-  if (!service || !service.trim()) {
-    throw new Error('Trap: service name must not be empty.');
+  if (service === '') {
+    throw new TrapValidationError('service', 'Enter the service name.');
   }
-  if (!isValidFutureDate(trialEndDate)) {
-    throw new Error(`Trap: trialEndDate "${trialEndDate}" is not a valid ISO date (YYYY-MM-DD).`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trialEndDate)) {
+    throw new TrapValidationError('trialEndDate', 'Enter the date the trial ends.');
+  }
+  if (!isRealDate(trialEndDate)) {
+    throw new TrapValidationError('trialEndDate', 'That date does not exist.');
+  }
+  if (trialEndDate < today) {
+    throw new TrapValidationError('trialEndDate', 'That date is already in the past.');
   }
   if (!Number.isInteger(price) || price < 0) {
-    throw new Error('Trap: price must be a non-negative integer (minor units).');
+    throw new TrapValidationError('price', 'Enter a price of 0 or more.');
   }
   if (!/^[A-Z]{3}$/.test(currency)) {
-    throw new Error(`Trap: currency "${currency}" must be a 3-character uppercase code.`);
+    throw new TrapValidationError('currency', 'Use a 3-letter currency code, like USD.');
+  }
+  if (interval !== 'monthly' && interval !== 'yearly') {
+    throw new TrapValidationError('interval', 'Choose monthly or yearly.');
   }
 
   return {
-    id: stableId(service.trim(), currency, 'trap', 0),
-    service: service.trim(),
+    id: stableId(`${service}|${trialEndDate}`, currency, interval, 0),
+    service,
     trialEndDate,
     price,
     currency,
+    interval,
   };
 }
-
 /**
  * Analyse a pasted signup email string and suggest Trap fields.
  * Returns partial suggestions — the user MUST verify every field.

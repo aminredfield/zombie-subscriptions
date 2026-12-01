@@ -11,7 +11,7 @@ export function Hud() {
   const pending = undoRecord.value;
   const target = pending ? getMonster(pending.id) : undefined;
   const undoLabel = pending
-    ? `Undo ${pending.kind === 'kill' ? 'kill' : 'taming'}${target ? ` of ${target.charge.merchant}` : ''}`
+    ? `Undo ${pending.kind === 'kill' ? 'kill' : 'taming'}${target ? ` of ${target.name}` : ''}`
     : '';
 
   return (

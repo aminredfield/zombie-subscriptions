@@ -26,16 +26,3 @@
 .kill__stage > * {
   grid-area: 1 / 1;
 }
-
-/* KILL-KIT SLOT: the next spec fills this in. */
-.kit-slot {
-  padding: var(--space-4);
-  border: 2px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-2);
-}
-
-.kit-slot h3 {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-lg);
-}

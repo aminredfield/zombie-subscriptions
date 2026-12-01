@@ -4,7 +4,7 @@ import { MonsterArt } from '../art/MonsterArt.js';
 import { MoundArt } from '../art/GraveArt.js';
 import { reducedMotion } from '../common/motion.js';
 import { useFocusOnMount } from '../common/useFocusOnMount.js';
-import { startOver } from '../uiState.js';
+import { startOver, trapDialogOpen } from '../uiState.js';
 import { GraveRow } from './GraveRow.js';
 import { Hud } from './Hud.js';
 import { SkippedRows } from './SkippedRows.js';
@@ -48,6 +48,12 @@ export function Graveyard() {
         The graveyard
       </h2>
       <SkippedRows />
+      <div>
+        <button type="button" id="add-trap-button" class="btn" onClick={() => (trapDialogOpen.value = true)}>
+          Add a trap
+        </button>
+        <p class="muted trap-hint">Found a free trial that is about to turn into a paid plan? Add it by hand.</p>
+      </div>
 
       {total === 0 ? (
         <div class="empty stack">
