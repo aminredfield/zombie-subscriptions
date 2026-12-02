@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Monster } from '../../monsters/Monster.js';
 import { monsters } from '../../monsters/monsterStore.js';
+import { beginSession } from '../../monsters/parseSession.js';
+import { loadDemoStatement } from '../landing/demo.js';
 import { MonsterArt } from '../art/MonsterArt.js';
 import { MoundArt } from '../art/GraveArt.js';
 import { reducedMotion, useSkip } from '../common/motion.js';
@@ -77,14 +79,16 @@ export function Graveyard() {
         <h2 id="graveyard-title" ref={heading} tabIndex={-1}>
           The graveyard
         </h2>
-        <button
-          type="button"
-          id="add-trap-button"
-          class="btn btn--small"
-          onClick={() => (trapDialogOpen.value = true)}
-        >
-          Add a trap
-        </button>
+        {total > 0 && (
+          <button
+            type="button"
+            id="add-trap-button"
+            class="btn btn--small"
+            onClick={() => (trapDialogOpen.value = true)}
+          >
+            Add a trap
+          </button>
+        )}
       </div>
       {total > 0 && (
         <p class="graveyard__summary" data-testid="graveyard-summary">
@@ -96,13 +100,27 @@ export function Graveyard() {
         <div class="empty stack">
           <MonsterArt kind="Dormant" size={96} />
           <h3>No recurring charges found</h3>
-          <p>
-            We look for charges from the same merchant that repeat every week, month or year, at least twice. Try
-            a statement that covers more months.
+          <p class="empty__lead">Nothing is feeding on your card.</p>
+          <p class="muted">
+            We look for charges from the same merchant, at the same price, that repeat every week, month or year.
+            One-off and irregular purchases are never monsters.
           </p>
-          <button type="button" class="btn btn--primary" onClick={startOver}>
-            Hunt another statement
-          </button>
+          <div class="empty__actions">
+            <button
+              type="button"
+              id="add-trap-button"
+              class="btn btn--primary"
+              onClick={() => (trapDialogOpen.value = true)}
+            >
+              Add a trap
+            </button>
+            <button type="button" class="btn" onClick={() => beginSession(loadDemoStatement())}>
+              Try the demo
+            </button>
+            <button type="button" class="btn" onClick={startOver}>
+              Hunt another statement
+            </button>
+          </div>
         </div>
       ) : (
         <>

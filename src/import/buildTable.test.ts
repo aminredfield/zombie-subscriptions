@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { directionGroups, importGrid, initialColumnMap, tableToCsv } from './buildTable.js';
+import { directionGroups, importGrid, initialColumnMap, isAmountTail, tableToCsv } from './buildTable.js';
 import { currencyFromBlock, findHeaderRow, guessColumnMap, isHeaderRow } from './headerRow.js';
 import { parseCsv } from '../parser/parseCsv.js';
 import { HEADER_BLOCK, OWNER, TABLE_HEADER, graveRecords } from '../test/gravebank.js';
@@ -66,6 +66,35 @@ describe('importGrid', () => {
     for (const secret of [OWNER.name, OWNER.passport, OWNER.birthDate, OWNER.account, 'Gravebank Statement', 'Паспорт']) {
       expect(everything).not.toContain(secret);
     }
+  });
+
+  it('joins wrapped pieces of numeric columns without a space; text with a space', () => {
+    const t = importGrid(
+      [
+        ['Дата', 'Номер документа', 'Сумма', 'Назначение платежа'],
+        ['2026-01-05', '3758808', '12000000.0', 'Оплата по карте'],
+        ['', '3', '0', 'GRIMBYTE CLOUD'],
+        ['2026-01-06', '1', '1200000', 'Second'],
+        ['', '', '0.00', 'line'],
+        ['', '', 'Итого', ''],
+        ['', '', '13200000.00', ''],
+      ],
+      'pdf',
+    );
+    expect(t?.rows).toEqual([
+      ['2026-01-05', '37588083', '12000000.00', 'Оплата по карте GRIMBYTE CLOUD'],
+      ['2026-01-06', '1', '12000000.00', 'Second line'],
+    ]);
+  });
+
+  it('a complete amount on a following line is a total, never a tail', () => {
+    expect(isAmountTail('12000000.0', '0')).toBe(true);
+    expect(isAmountTail('12000000.', '00')).toBe(true);
+    expect(isAmountTail('1200000', '0.00')).toBe(true);
+    expect(isAmountTail('69599.00', '0')).toBe(false);
+    expect(isAmountTail('69599.00', '13200000.00')).toBe(false);
+    expect(isAmountTail('', '0')).toBe(false);
+    expect(isAmountTail('12.3', 'ab')).toBe(false);
   });
 
   it('returns null when there is no header row', () => {

@@ -97,6 +97,32 @@ export function splitByCadence(sorted: Transaction[]): Transaction[][] {
   return series.map((s) => s.txns);
 }
 
+/** Two prices count as the same when they are within this share of each other (card-currency drift). */
+export const SAME_PRICE_TOLERANCE = 0.03;
+
+/** The price of one charge: the original amount when the statement has one, else the card amount. */
+function price(t: Transaction): number {
+  return Math.abs(t.originalAmount !== undefined && t.originalAmount !== 0 ? t.originalAmount : t.amount);
+}
+
+/**
+ * True when a series has a price that repeats: at least two charges, and at
+ * least half of them, cost the same (within SAME_PRICE_TOLERANCE). A
+ * subscription keeps its price, or creeps up in steps that then repeat (a
+ * Vampire). Irregular purchases at the same shop almost never repeat a price,
+ * so a run of them that happens to fall a week or a month apart is not a
+ * subscription.
+ */
+export function hasSteadyPrice(series: readonly Transaction[]): boolean {
+  const prices = series.map(price);
+  let mode = 0;
+  for (const p of prices) {
+    const same = prices.filter((q) => Math.abs(q - p) <= p * SAME_PRICE_TOLERANCE).length;
+    if (same > mode) mode = same;
+  }
+  return mode >= 2 && mode * 2 >= prices.length;
+}
+
 /** Returns the interval that appears most often among consecutive 1x gaps. */
 export function dominantInterval(txns: Transaction[]): Interval | null {
   if (txns.length < 2) return null;
@@ -210,7 +236,7 @@ export function groupRecurring(
     }
 
     const validSubs = splitByCadence(primary)
-      .filter((sg) => sg.length >= 2)
+      .filter((sg) => sg.length >= 2 && hasSteadyPrice(sg))
       .map((sg) => ({ sg, interval: dominantInterval(sg) }))
       .filter((x): x is { sg: Transaction[]; interval: Interval } => x.interval !== null);
 

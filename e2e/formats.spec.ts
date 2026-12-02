@@ -13,6 +13,7 @@ import { OWNER, graveRecords, layoutStatement } from '../src/test/gravebank.js';
 import { writePdf } from '../src/test/pdfWriter.js';
 import { gravebankXlsx } from '../src/test/gravebankXlsx.js';
 import { layoutBandStatement } from '../src/test/gravebankBand.js';
+import { irregularRecords } from '../src/test/gravebankIrregular.js';
 
 const pdfBuffer = (scanned = false): Buffer => Buffer.from(writePdf(layoutStatement(graveRecords(), { linesPerPage: 40 }), scanned));
 
@@ -34,7 +35,7 @@ async function answerDirection(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Which of these are money you paid?' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByRole('checkbox', { name: /Оплата по карте · 18/ })).toBeChecked();
-  await expect(dialog.getByRole('checkbox', { name: /Поступление · 6/ })).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: /^Поступление · \d+$/ })).not.toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: /Возврат оплаты · 1/ })).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'The graveyard' })).toBeVisible({ timeout: 15_000 });
@@ -69,6 +70,22 @@ test.describe('PDF statements', () => {
     await expect(grave(page, 'Card payment · merchant …1882')).toContainText('Ghost');
     await expect(grave(page, 'Grimbyte Cloud')).toBeVisible();
     await expectNoOwnerData(page);
+  });
+
+  test('irregular purchases only: no monsters, a clear empty graveyard', async ({ page }) => {
+    await choose(page, 'irregular.pdf', 'application/pdf', Buffer.from(writePdf(layoutBandStatement(irregularRecords()))));
+    const dialog = page.getByRole('dialog', { name: 'Which of these are money you paid?' });
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await expect(dialog.getByRole('checkbox', { name: /^Оплата по карте · \d+$/ })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'No recurring charges found' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Nothing is feeding on your card.')).toBeVisible();
+    await expect(page.locator('.grave')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add a trap' })).toHaveCount(1);
+    await expectNoSeriousViolations(page, 'the empty graveyard');
+    await page.getByRole('button', { name: 'Try the demo' }).click();
+    await gravesRisen(page);
+    await expect(grave(page, 'Haunt & Stream')).toBeVisible();
   });
 
   test('a scanned PDF shows its message and stays on the landing screen', async ({ page }) => {

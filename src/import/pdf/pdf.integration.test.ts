@@ -95,7 +95,8 @@ describe('PDF statements through pdf.js', () => {
   it('the real-statement header band (two-line labels) gives 5 columns and the Ghost', async () => {
     const { table } = await tableFrom(writePdf(layoutBandStatement()));
     expect(table.header).toEqual([...BAND_LABELS]);
-    expect(table.rows).toHaveLength(records.length);
+    expect(table.rows).toHaveLength(records.length + 1);
+    for (const row of table.rows) expect(row[3]).toMatch(/^\d+\.\d{2}$/);
     expect(table.rows[0]?.slice(0, 4)).toEqual([
       `${records[0]?.date} ${records[0]?.time}`,
       records[0]?.date.split('-').reverse().join('.'),

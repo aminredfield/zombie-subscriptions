@@ -20,6 +20,8 @@ const PITCH = 9;
 const RECORD_GAP = 4;
 const PAGE_BOTTOM = 790;
 const X = { date: 60, docDate: 133, docNo: 210, amount: 275, desc: 340 } as const;
+/** Amounts this long or longer ("4500000.00", "12000000.00") wrap their last character. */
+export const WRAP_AMOUNT_AT = 10;
 
 /** The full labels the reader must rebuild from the band. */
 export const BAND_LABELS = ['Дата и время операции', 'Дата документа', 'Номер документа', 'Сумма транзакции', 'Назначение платежа'] as const;
@@ -51,8 +53,27 @@ export interface BandLayoutOptions {
   linesPerPage?: number | readonly number[];
 }
 
+/** The Gravebank records plus one large deposit whose amount (12000000.00) wraps in this layout. */
+export function bandRecords(): GraveRecord[] {
+  const extra: GraveRecord = {
+    date: '2026-05-25',
+    time: '10:20:30',
+    docNo: 'B1',
+    amount: '12000000.00',
+    lines: [
+      'Поступление средств по договору',
+      'от ООО КРИПТОВАЯ ЛАВКА',
+      'документ № 9100',
+      'файл PAY_20260525_009.xml',
+      'время 2026-05-25 10:20',
+      'назначение: оплата по договору',
+    ],
+  };
+  return [...graveRecords(), extra].sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
+}
+
 /** Lay the records out with the two-line header band on every page. */
-export function layoutBandStatement(records: readonly GraveRecord[] = graveRecords(), options: BandLayoutOptions = {}): TextRun[][] {
+export function layoutBandStatement(records: readonly GraveRecord[] = bandRecords(), options: BandLayoutOptions = {}): TextRun[][] {
   const pages: TextRun[][] = [];
   let page: TextRun[] = [];
   let y = 0;
@@ -87,13 +108,18 @@ export function layoutBandStatement(records: readonly GraveRecord[] = graveRecor
         endPage();
         startPage();
       }
+      // Like the real export, a long amount wraps its last character onto the next line, same x.
+      const wraps = r.amount.length >= WRAP_AMOUNT_AT;
       if (li === 0) {
         page.push({ x: X.date, y, text: r.date, size: SIZE });
         page.push({ x: X.docDate, y, text: dotted(r.date), size: SIZE });
         page.push({ x: X.docNo, y, text: docNumber(ri), size: SIZE });
-        page.push({ x: X.amount, y, text: r.amount, size: SIZE });
+        page.push({ x: X.amount, y, text: wraps ? r.amount.slice(0, -1) : r.amount, size: SIZE });
       }
-      if (li === 1) page.push({ x: X.date, y, text: r.time, size: SIZE });
+      if (li === 1) {
+        page.push({ x: X.date, y, text: r.time, size: SIZE });
+        if (wraps) page.push({ x: X.amount, y, text: r.amount.slice(-1), size: SIZE });
+      }
       page.push({ x: X.desc, y, text, size: SIZE });
       y += PITCH;
       used += 1;

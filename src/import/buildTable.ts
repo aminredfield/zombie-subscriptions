@@ -29,6 +29,27 @@ function dateColumn(header: readonly string[], rows: Grid): number {
   return best;
 }
 
+/** Amount, debit/credit and document-number columns: their wrapped pieces join without a space. */
+function numericColumns(header: readonly string[], map: ColumnMap | null): Set<number> {
+  const out = new Set<number>();
+  for (const i of [map?.amount, map?.debit, map?.credit]) if (i !== undefined) out.add(i);
+  header.forEach((h, i) => {
+    const label = h.toLowerCase();
+    if (/(номер|№|number|\bno\b|reference|ref)/.test(label) && !/(дата|date)/.test(label)) out.add(i);
+  });
+  return out;
+}
+
+/**
+ * True when `tail` is the last digits of an amount the PDF wrapped onto the
+ * next line: "12000000.0" + "0". A whole amount (a total) is never a tail.
+ */
+export function isAmountTail(head: string, tail: string): boolean {
+  if (head === '' || tail === '' || tail.length > 4 || !/^\d*[.,]?\d*$/.test(tail)) return false;
+  if (/\d[.,]\d{2}$/.test(head)) return false; // already complete
+  return /^-?\d+(?:[.,]\d{1,2})?$/.test(`${head}${tail}`.replace(/\s/g, ''));
+}
+
 function fit(row: readonly string[], width: number): string[] {
   return Array.from({ length: width }, (_, i) => clean(row[i]));
 }
@@ -54,6 +75,7 @@ export function importGrid(grid: Grid, source: ImportedTable['source'], extraBlo
   const dateIdx = dateColumn(header, body);
   const map = guessColumnMap(header);
   const amountIdx = map?.amount;
+  const numeric = numericColumns(header, map);
 
   const records: string[][] = [];
   let current: string[] | null = null;
@@ -64,14 +86,18 @@ export function importGrid(grid: Grid, source: ImportedTable['source'], extraBlo
       records.push(current);
       continue;
     }
-    const hasAmount = amountIdx !== undefined && (row[amountIdx] ?? '') !== '';
-    if (hasAmount || current === null) {
+    const amountCell = amountIdx !== undefined ? (row[amountIdx] ?? '') : '';
+    const wrappedTail = current !== null && amountIdx !== undefined && isAmountTail(current[amountIdx] ?? '', amountCell);
+    if ((amountCell !== '' && !wrappedTail) || current === null) {
       current = null; // a total or a stray line: not part of any record
       continue;
     }
     const rec: string[] = current;
     row.forEach((cell, i) => {
-      if (cell !== '') rec[i] = rec[i] ? `${rec[i]} ${cell}` : cell;
+      if (cell === '') return;
+      // A number wrapped onto the next line ("12000000.0" + "0") joins without a space.
+      const glue = numeric.has(i) && /^[\d.,]+$/.test(cell) && /[\d.,]$/.test(rec[i] ?? '') ? '' : ' ';
+      rec[i] = rec[i] ? `${rec[i]}${glue}${cell}` : cell;
     });
   }
 

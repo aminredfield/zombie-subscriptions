@@ -171,6 +171,16 @@ describe('App flow (jsdom, instant motion)', () => {
       render(<App />);
       await screen.findByRole('heading', { name: 'The graveyard' });
       expect(screen.getByRole('heading', { name: 'No recurring charges found' })).toBeTruthy();
+      expect(screen.getByText('Nothing is feeding on your card.')).toBeTruthy();
+      expect(screen.getAllByRole('button', { name: 'Add a trap' })).toHaveLength(1);
+      expect(screen.queryByTestId('graveyard-summary')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Try the demo' }));
+      expect(phase.value).not.toBe('landing');
+      await screen.findByRole('heading', { name: 'The graveyard' });
+      await waitFor(() => expect(screen.queryByRole('heading', { name: 'No recurring charges found' })).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+      beginSession('Date,Description,Amount\n2026-01-15,ONE OFF,-5.00\n');
+      await screen.findByRole('heading', { name: 'No recurring charges found' });
       expect(screen.getByRole('button', { name: 'Hunt another statement' })).toBeTruthy();
       expect(Array.from(document.querySelectorAll('.grave'))).toHaveLength(0);
     });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  hasSteadyPrice,
   classifyGap,
   splitByCadence,
   dominantInterval,
@@ -235,5 +236,31 @@ describe('groupRecurring', () => {
     const twentyeighth = ['2026-01-28','2026-02-28','2026-03-28'].map((d) => mkTxn(d, -1299));
     const groups = groupRecurring([...fifteenth, ...twentyeighth], []);
     expect(groups.filter((g) => g.merchant === 'Grimbyte Cloud')).toHaveLength(2);
+  });
+});
+
+describe('hasSteadyPrice (irregular purchases are not subscriptions)', () => {
+  const at = (amounts: number[]): Transaction[] => amounts.map((a, i) => mkTxn(`2026-0${i + 1}-05`, -a));
+
+  it('a constant price, a price that creeps up and then repeats, and small conversion drift are steady', () => {
+    expect(hasSteadyPrice(at([1299, 1299]))).toBe(true);
+    expect(hasSteadyPrice(at([799, 799, 899, 899, 999, 999, 999, 999]))).toBe(true);
+    expect(hasSteadyPrice(at([942, 938, 945, 941]))).toBe(true);
+  });
+
+  it('prices that never repeat are not steady', () => {
+    expect(hasSteadyPrice(at([1299, 4500]))).toBe(false);
+    expect(hasSteadyPrice(at([12_000, 87_000, 33_000, 150_000, 9_000]))).toBe(false);
+    expect(hasSteadyPrice(at([1000, 1000, 5000, 7000, 9000]))).toBe(false); // the repeated price is under half
+  });
+
+  it('uses the original amount when the statement has one', () => {
+    const fx = [940, 980, 1010].map((card, i) => ({ ...mkTxn(`2026-0${i + 1}-15`, -card), originalAmount: -849, originalCurrency: 'EUR' }));
+    expect(hasSteadyPrice(fx)).toBe(true);
+  });
+
+  it('groupRecurring drops a weekly run of irregular purchases', () => {
+    const shop = ['2026-01-02', '2026-01-09', '2026-01-16', '2026-01-23'].map((d, i) => mkTxn(d, -[4500, 12900, 870, 23000][i], 'Corner Crypt Shop'));
+    expect(groupRecurring(shop, [])).toEqual([]);
   });
 });

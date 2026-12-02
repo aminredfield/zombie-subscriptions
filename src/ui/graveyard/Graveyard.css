@@ -350,3 +350,14 @@
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
+.empty__lead {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}

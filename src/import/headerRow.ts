@@ -104,7 +104,7 @@ export function guessColumnMap(header: readonly string[]): ColumnMap | null {
 }
 
 /** ISO 4217 codes common on statements. Kept short so words like "LLC" never match. */
-const ISO_CODES = new Set([
+export const ISO_CODES: ReadonlySet<string> = new Set([
   'UZS', 'RUB', 'USD', 'EUR', 'GBP', 'KZT', 'KGS', 'TJS', 'AZN', 'GEL', 'AMD', 'BYN', 'UAH', 'TRY',
   'CNY', 'JPY', 'CHF', 'CAD', 'AUD', 'AED', 'INR', 'PLN', 'CZK', 'SEK', 'NOK', 'DKK',
 ]);

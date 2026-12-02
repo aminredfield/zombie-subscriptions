@@ -10,7 +10,7 @@ import { parseCsv } from '../../parser/parseCsv.js';
 import { detectAll } from '../../detection/detectAll.js';
 import { toMonster } from '../../monsters/Monster.js';
 import { OWNER, graveRecords, runWidth, type TextRun } from '../../test/gravebank.js';
-import { BAND_LABELS, docNumber, layoutBandStatement } from '../../test/gravebankBand.js';
+import { BAND_LABELS, WRAP_AMOUNT_AT, bandRecords, docNumber, layoutBandStatement } from '../../test/gravebankBand.js';
 
 const items = (pages: TextRun[][]): PdfTextItem[][] =>
   pages.map((p) => p.map((r) => ({ str: r.text.replace(/\u200B/g, ''), x: r.x, y: r.y, width: runWidth(r) })));
@@ -32,7 +32,7 @@ describe('a header band of two-line labels', () => {
 
   it('every record has its own date and time, document date, number, amount and description', () => {
     const { table: t } = table();
-    const records = graveRecords();
+    const records = bandRecords();
     expect(t.rows).toHaveLength(records.length);
     t.rows.forEach((row, i) => {
       const r = records[i];
@@ -83,10 +83,31 @@ describe('a header band of two-line labels', () => {
     const reference = table().table.rows;
     fc.assert(
       fc.property(fc.array(fc.integer({ min: 3, max: 70 }), { minLength: 1, maxLength: 5 }), (capacities) => {
-        expect(table(layoutBandStatement(graveRecords(), { linesPerPage: capacities })).table.rows).toEqual(reference);
+        expect(table(layoutBandStatement(bandRecords(), { linesPerPage: capacities })).table.rows).toEqual(reference);
       }),
       { numRuns: 40 },
     );
+  });
+});
+
+describe('amounts wrapped onto the next line', () => {
+  it('the fixture really wraps long amounts', () => {
+    expect(bandRecords().filter((r) => r.amount.length >= WRAP_AMOUNT_AT).map((r) => r.amount)).toContain('12000000.00');
+    const runs = layoutBandStatement().flat();
+    expect(runs.some((r) => r.text === '12000000.0')).toBe(true);
+  });
+
+  it('every amount cell is a clean number, the wrapped digit joined without a space', () => {
+    const { table: t } = table();
+    for (const row of t.rows) expect(row[3]).toMatch(/^\d+\.\d{2}$/);
+    expect(t.rows.map((r) => r[3])).toContain('12000000.00');
+    expect(t.rows.filter((r) => r[3] === '4500000.00')).toHaveLength(6);
+  });
+
+  it('the wrapped amount does not cut the description short', () => {
+    const { table: t } = table();
+    const big = t.rows.find((r) => r[3] === '12000000.00');
+    expect(big?.[4]).toBe(bandRecords().find((r) => r.amount === '12000000.00')?.lines.join(' '));
   });
 });
 

@@ -7,6 +7,8 @@
  * that name no merchant are keyed by their merchant id (MID) or terminal id.
  */
 
+import { ISO_CODES } from './headerRow.js';
+
 /** Zero-width characters and the word joiner. */
 const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/g;
 
@@ -127,6 +129,24 @@ const FILLER = new Set([
 ]);
 
 /**
+ * Words a card payment carries that never name the merchant: payment-network
+ * words ("МПС", "MPS" and the network names), agreement abbreviations
+ * ("сог-но"). Like the processor prefixes in parser/normaliseDescriptor.ts,
+ * network names appear here only as code-level literals for stripping; they
+ * are never shown.
+ */
+const NETWORK_WORDS = new Set([
+  'мпс', 'mps', 'visa', 'humo', 'uzcard', 'mastercard', 'maestro', 'mir', 'мир', 'unionpay', 'amex', 'jcb',
+  'сог-но', 'согл', 'согласно', 'card', 'карта',
+]);
+
+/** Filler, network words and currency codes ("UZS", "usd") are noise, never a name. */
+export function isNoiseWord(word: string): boolean {
+  const lower = word.toLowerCase();
+  return FILLER.has(lower) || NETWORK_WORDS.has(lower) || ISO_CODES.has(word.toUpperCase());
+}
+
+/**
  * What is left once the direction phrase, ids and filler words are gone. With a
  * merchant or terminal id, only the text before the id can be a name; the lines
  * after it are status and channel notes.
@@ -138,7 +158,7 @@ function nameLeft(clean: string, phrase: string, hasIds: boolean): string {
     .replace(/\b(?:MID|TID)\b\s*[:№#]?\s*\d*/gi, ' ')
     .split(/\s+/)
     .map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
-    .filter((w) => w !== '' && !FILLER.has(w.toLowerCase()));
+    .filter((w) => w !== '' && !isNoiseWord(w));
   const name = words.join(' ');
   return (name.match(/\p{L}/gu) ?? []).length >= 3 ? name : '';
 }

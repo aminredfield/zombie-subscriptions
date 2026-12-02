@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { cardIds, cardPaymentLabel, directionPhrase, isPaymentPhrase, merchantKey, stripVolatile } from './merchantKey.js';
+import { cardIds, cardPaymentLabel, directionPhrase, isNoiseWord, isPaymentPhrase, merchantKey, stripVolatile } from './merchantKey.js';
 import { normaliseDescriptor } from '../parser/normaliseDescriptor.js';
 import { isGhostGroup } from '../detection/detectGhost.js';
 
@@ -52,6 +52,43 @@ describe('merchantKey', () => {
         },
       ),
     );
+  });
+
+  describe('the real card-payment shape: network word and currency code before the ids', () => {
+    // The shape of a real export, with synthetic numbers (no real brand in the file name).
+    const real = (mid: string, tid: string, rrn: string, file: string, when: string): string =>
+      `Оплата по карте МПС UZS 491699******4026 по MID ${mid} в TID ${tid} сог-но RRN ${rrn} в UBCL_us-on-us_card_${file}_1001_14_2_001.xml, ${when}`;
+
+    it('"МПС UZS" is noise: the key falls back to the merchant id', () => {
+      const key = merchantKey(real('000000010001882', '10005551', '2512060328543258', '20251207', '2025-12-06 15.17.28'));
+      expect(key).toBe('MID000000010001882');
+      expect(cardPaymentLabel(key)).toBe('Card payment · merchant …1882');
+    });
+
+    it('three different merchant ids give three different keys', () => {
+      const keys = ['000000010001882', '000000010004417', '000000020007310'].map((mid, i) =>
+        merchantKey(real(mid, `1000555${i}`, `251206032854325${i}`, '20251207', '2025-12-06 15.17.28')),
+      );
+      expect(new Set(keys).size).toBe(3);
+    });
+
+    it('the same merchant id with a different RRN, file and time gives one key', () => {
+      const keys = [
+        real('000000010001882', '10005551', '2512060328543258', '20251207', '2025-12-06 15.17.28'),
+        real('000000010001882', '10005551', '2601120911002244', '20260113', '2026-01-12 09.11.00'),
+        real('000000010001882', '10005551', '2602280000000001', '20260301', '2026-02-28 23.59.59'),
+      ].map(merchantKey);
+      expect(new Set(keys)).toEqual(new Set(['MID000000010001882']));
+    });
+
+    it('network words, currency codes, prepositions and "сог-но" are noise; real names are not', () => {
+      for (const w of ['МПС', 'MPS', 'UZS', 'usd', 'RUB', 'EUR', 'KZT', 'по', 'в', 'на', 'с', 'сог-но']) expect(isNoiseWord(w), w).toBe(true);
+      for (const w of ['GRIMBYTE', 'Cloud', 'Лавка']) expect(isNoiseWord(w), w).toBe(false);
+    });
+
+    it('a named merchant in the same shape keeps its name', () => {
+      expect(merchantKey('Оплата по карте МПС UZS GRIMBYTE CLOUD 491699******4026 по MID 000000020007310 в TID 1')).toBe('GRIMBYTE CLOUD');
+    });
   });
 
   it('unknown leading words are part of the name (found by the CSV-vs-XLSX property test)', () => {
