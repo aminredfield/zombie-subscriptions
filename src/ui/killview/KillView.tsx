@@ -103,7 +103,7 @@ function DustView({ monster, onClose }: { monster: Monster; onClose: () => void 
   }
 
   return (
-    <div class="kill stack">
+    <div class="kill kill--dust stack">
       <h2 id="kill-title" ref={heading} tabIndex={-1}>
         {monster.name} is dust
       </h2>
@@ -118,7 +118,7 @@ function DustView({ monster, onClose }: { monster: Monster; onClose: () => void 
           <KillMoment weapon={weaponFor(monster.types)} monster={primaryType(monster.types) ?? 'Zombie'} onDone={done} />
         )}
       </div>
-      <p role="status">It crumbles to dust. {annual} a year is saved.</p>
+      <p class="kill__result" role="status">It crumbles to dust. {annual} a year is saved.</p>
       <div class="dialog-actions">
         {canUndo && (
           <button type="button" class="btn" onClick={undo}>

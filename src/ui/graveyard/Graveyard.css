@@ -3,74 +3,6 @@
   gap: var(--space-4);
 }
 
-.hud {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.hud__saved {
-  font-size: var(--text-lg);
-}
-
-.hud__saved strong {
-  color: var(--color-accent);
-}
-
-.hud__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* Phone: one row, at most 56 px tall. The label sits over the amount. */
-.hud--phone {
-  flex-wrap: nowrap;
-  gap: var(--space-2);
-  height: 3.5rem;
-  padding: 0.25rem var(--space-2);
-  border-width: 1px;
-}
-
-.hud--phone .hud__saved {
-  display: grid;
-  min-width: 0;
-  font-size: var(--text-md);
-  line-height: 1.15;
-}
-
-.hud--phone .hud__label {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.hud--phone .hud__actions {
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-}
-
-.hud--phone .btn {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-}
-
-/* During the kill moment the counter shows above the dialog backdrop; it never takes clicks then. */
-.hud--spotlight {
-  z-index: 60;
-  pointer-events: none;
-  box-shadow: 0 0 0 3px var(--lantern-glow), 0 0 28px var(--lantern-glow);
-}
-
 .skipped {
   font-size: var(--text-sm);
 }
@@ -89,9 +21,11 @@
 
 /* ---------- Grave rows: stones standing on earth and grass ---------- */
 .grave-field {
+  /* the column gap; the earth strip under each stone reaches halfway into it */
+  --field-gap: var(--space-4);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  gap: var(--space-5) var(--space-4);
+  gap: var(--space-5) var(--field-gap);
 }
 
 .grave-plot {
@@ -105,9 +39,9 @@
 .grave-plot::after {
   content: '';
   position: absolute;
-  right: calc(-0.5 * var(--space-4));
+  right: calc(-0.5 * var(--field-gap));
   bottom: 0;
-  left: calc(-0.5 * var(--space-4));
+  left: calc(-0.5 * var(--field-gap));
   height: 2rem;
   border-radius: 50% 50% 6px 6px / 0.9rem 0.9rem 6px 6px;
   background:
@@ -319,4 +253,89 @@
 .trap-hint {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
+}
+
+/*
+ * Phones (< 600 px): two columns of smaller stones, so the demo graveyard fits
+ * in about two screens. Each stone keeps the art, the name, the price per year
+ * and its badges; the per-period price is left out and the billing day may wrap.
+ * Stones stay far larger than the 44 px touch-target minimum.
+ */
+@media (max-width: 37.4375rem) {
+  .grave-field,
+  .grave-field--sleeping {
+    --field-gap: var(--space-2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-4);
+  }
+
+  .grave-plot {
+    padding-bottom: 1.1rem;
+  }
+
+  .grave-plot::after {
+    height: 1.5rem;
+  }
+
+  .grave-slot {
+    min-height: 10rem;
+  }
+
+  .grave-slot svg {
+    width: 4.5rem;
+  }
+
+  .grave,
+  .grave--sleeping {
+    gap: 0.125rem;
+    padding: var(--space-4) var(--space-2) var(--space-3);
+    border-radius: 50% 50% 6px 6px / 2.25rem 2.25rem 6px 6px;
+    font-size: var(--text-sm);
+  }
+
+  .grave__art {
+    width: 3.5rem;
+    height: 3.5rem;
+    margin-bottom: 0;
+  }
+
+  .grave--sleeping .grave__art {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .grave__name,
+  .grave--sleeping .grave__name {
+    font-size: var(--text-md);
+    line-height: 1.2;
+  }
+
+  .grave__billing {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .grave__amount {
+    display: none;
+  }
+
+  .grave__annual {
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+
+  .grave__badges .badge {
+    font-size: 0.75rem;
+  }
+
+  .grave__crack {
+    top: 0.9rem;
+    width: 1.3rem;
+    height: 1.9rem;
+  }
+
+  .grave-plot:nth-child(3n) .grave__crack {
+    bottom: 1.8rem;
+    height: 1.5rem;
+  }
 }

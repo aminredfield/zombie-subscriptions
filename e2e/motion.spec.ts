@@ -3,6 +3,7 @@ import { test, expect } from './guard.js';
 import {
   DEMO_BUTTON,
   animationsSettled,
+  expectMoonClearOfText,
   expectNoHorizontalScroll,
   expectNoInlineStyles,
   grave,
@@ -101,19 +102,21 @@ test.describe('with motion on', () => {
   });
 });
 
-for (const width of [375, 1280]) {
+for (const width of [375, 800, 1280]) {
   test.describe(`layout at ${width} px`, () => {
     test.use({ viewport: { width, height: 860 }, reducedMotion: 'no-preference' });
 
     test('no horizontal scroll on any screen; the phone HUD is one row of at most 56 px', async ({ page }) => {
       await page.goto('./');
       await expectNoHorizontalScroll(page);
+      await expectMoonClearOfText(page);
       await page.getByRole('button', { name: DEMO_BUTTON }).click();
       await expect(walkHeading(page)).toBeVisible();
       await expectNoHorizontalScroll(page);
       await page.getByRole('button', { name: 'Skip' }).click();
       await gravesRisen(page);
       await expectNoHorizontalScroll(page);
+      await expectMoonClearOfText(page);
 
       const hud = page.getByRole('region', { name: 'Hunt status' });
       const box = await hud.boundingBox();
@@ -128,6 +131,22 @@ for (const width of [375, 1280]) {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('menu')).toHaveCount(0);
         await expect(more).toBeFocused();
+        // Two columns of smaller stones, each still a comfortable touch target,
+        // and the whole demo graveyard in about two screens.
+        const layout = await page.evaluate(() => {
+          const graves = [...document.querySelectorAll<HTMLElement>('.grave')].map((g) => g.getBoundingClientRect());
+          const last = graves[graves.length - 1];
+          return {
+            sameRow: graves.length > 1 && Math.abs((graves[0]?.top ?? 0) - (graves[1]?.top ?? 1)) < 2,
+            smallest: Math.min(...graves.map((r) => Math.min(r.width, r.height))),
+            bottom: (last?.bottom ?? 0) + window.scrollY,
+            amountsShown: [...document.querySelectorAll('.grave__amount')].some((a) => a.getClientRects().length > 0),
+          };
+        });
+        expect(layout.sameRow, 'the first two graves share a row').toBe(true);
+        expect(layout.smallest, 'smallest stone side').toBeGreaterThanOrEqual(44);
+        expect(layout.bottom, 'graveyard height').toBeLessThanOrEqual(2 * 860);
+        expect(layout.amountsShown, 'per-period price hidden on phones').toBe(false);
       } else {
         await expect(hud.getByRole('button', { name: 'Start over' })).toBeVisible();
       }
@@ -155,10 +174,26 @@ for (const width of [375, 1280]) {
       await expect(footer).toContainText('Saves $119.88 a year');
       await expectNoHorizontalScroll(page);
       await footer.getByRole('button', { name: 'I cancelled it' }).click();
+      await expect(page.getByTestId('kill-moment')).toHaveCount(0, { timeout: 2000 });
+      // The result sits right under the dust pile, centred.
+      const dust = await dialog.evaluate((el) => {
+        const stage = el.querySelector('.kill__stage')?.getBoundingClientRect();
+        const result = el.querySelector('.kill__result');
+        const r = result?.getBoundingClientRect();
+        return {
+          gap: (r?.top ?? 999) - (stage?.bottom ?? 0),
+          align: result ? getComputedStyle(result).textAlign : '',
+          stageHeight: stage?.height ?? 999,
+        };
+      });
+      expect(dust.gap, 'space between the dust pile and the result').toBeLessThanOrEqual(16);
+      expect(dust.stageHeight, 'art stage height').toBeLessThanOrEqual(124);
+      expect(dust.align).toBe('center');
       await dialog.getByRole('button', { name: 'Back to the graveyard' }).click();
       await page.getByRole('button', { name: 'End the hunt' }).click();
       await expect(page.getByRole('heading', { name: 'End of the hunt' })).toBeVisible();
       await expectNoHorizontalScroll(page);
+      await expectMoonClearOfText(page);
     });
   });
 }

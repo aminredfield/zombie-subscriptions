@@ -1,0 +1,68 @@
+/* The hunt status bar: Saved per year, Undo, End the hunt, Start over (More menu on phones). */
+.hud {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.hud__saved {
+  font-size: var(--text-lg);
+}
+
+.hud__saved strong {
+  color: var(--color-accent);
+}
+
+.hud__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Phone: one row, at most 56 px tall. The label sits over the amount. */
+.hud--phone {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  height: 3.5rem;
+  padding: 0.25rem var(--space-2);
+  border-width: 1px;
+}
+
+.hud--phone .hud__saved {
+  display: grid;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 1.15;
+}
+
+.hud--phone .hud__label {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.hud--phone .hud__actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.hud--phone .btn {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* During the kill moment the counter shows above the dialog backdrop; it never takes clicks then. */
+.hud--spotlight {
+  z-index: 60;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--lantern-glow), 0 0 28px var(--lantern-glow);
+}

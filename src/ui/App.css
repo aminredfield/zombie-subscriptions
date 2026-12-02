@@ -31,6 +31,14 @@ body {
   padding-top: var(--space-6);
 }
 
+/* Below 64rem the moon sits above the title (scene/Moon.css): keep that strip free of text. */
+@media (max-width: 64rem) {
+  .site-header,
+  .site-header--hero {
+    padding-top: 3rem;
+  }
+}
+
 .site-header--hero .site-title {
   font-size: var(--text-hero);
 }

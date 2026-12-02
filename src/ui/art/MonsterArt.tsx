@@ -81,22 +81,47 @@ function Vampire() {
   );
 }
 
+/** One hooded figure, pale and hollow-eyed. Drawn twice: the figure, and its faded mirror twin. */
+function Figure({ robe, face, eyes }: { robe: string; face: string; eyes: string }) {
+  return (
+    <g>
+      {/* robe and hood */}
+      <path d="M14 57 Q15 40 22 33 Q19 22 24 15 Q32 8 40 15 Q45 22 42 33 Q49 40 50 57 Z" fill={robe} />
+      {/* long arms hanging at the sides */}
+      <path d="M20 38 Q14 46 16 54 M44 38 Q50 46 48 54" stroke={robe} stroke-width="4" stroke-linecap="round" fill="none" />
+      {/* the face inside the hood */}
+      <ellipse cx="32" cy="25" rx="8" ry="9.5" fill={face} />
+      <ellipse cx="28.8" cy="24" rx="1.9" ry="2.8" fill={eyes} />
+      <ellipse cx="35.2" cy="24" rx="1.9" ry="2.8" fill={eyes} />
+      <path d="M29.5 30.5 Q32 31.6 34.5 30.5" stroke={eyes} stroke-width="1.2" stroke-linecap="round" fill="none" />
+    </g>
+  );
+}
+
+/**
+ * The Doppelganger: a pale figure with its eerie mirror twin standing just
+ * behind it, offset, flipped and faded, edged in cold light. The shimmer runs
+ * across the twin.
+ */
 function Doppelganger() {
   return (
     <g>
-      <circle cx="40" cy="26" r="14" fill="#f2d98a" />
-      <circle cx="36" cy="24" r="1.8" fill="#3a2e12" />
-      <circle cx="45" cy="24" r="1.8" fill="#3a2e12" />
-      <path d="M35 31 Q40 34 45 31" stroke="#3a2e12" stroke-width="1.8" fill="none" stroke-linecap="round" />
-      <circle cx="25" cy="34" r="14" fill="#c9b6ff" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5" />
-      <circle cx="21" cy="32" r="1.8" fill="#241a4a" />
-      <circle cx="30" cy="32" r="1.8" fill="#241a4a" />
-      <path d="M20 39 Q25 42 30 39" stroke="#241a4a" stroke-width="1.8" fill="none" stroke-linecap="round" />
-      <path d="M33 14 l-4 8 M36 10 l-6 12" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
-      <g class="idle-shimmer">
-        <path d="M18 24 l10 -6 M16 30 l16 -10 M30 44 l14 -9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+      {/* the mirror twin: flipped, nudged up and right, faded */}
+      <g transform="translate(74 -4) scale(-1 1)" opacity="0.5">
+        <Figure robe="#5d6fa8" face="#cfe3ff" eyes="#0e1430" />
+        <path
+          d="M14 57 Q15 40 22 33 Q19 22 24 15 Q32 8 40 15 Q45 22 42 33 Q49 40 50 57"
+          stroke="#bfe9ff"
+          stroke-width="1.2"
+          fill="none"
+        />
       </g>
-      <EyeGlow eyes={[[21, 32], [30, 32], [36, 24], [45, 24]]} color="#fff3a8" />
+      <g class="idle-shimmer">
+        <path d="M44 12 l10 -5 M44 26 l14 -7 M46 40 l10 -5" stroke="#e8f6ff" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      </g>
+      {/* the figure */}
+      <Figure robe="#3b3552" face="#ece8f2" eyes="#16121f" />
+      <EyeGlow eyes={[[28.8, 24], [35.2, 24], [45.2, 20], [38.8, 20]]} color="#d9f2ff" />
     </g>
   );
 }

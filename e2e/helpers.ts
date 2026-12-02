@@ -50,6 +50,29 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(widths.client, 'document clientWidth').toBe(widths.inner);
 }
 
+/** The moon's disc never sits behind the title or any other visible text. */
+export async function expectMoonClearOfText(page: Page): Promise<void> {
+  const overlaps = await page.evaluate(() => {
+    const disc = document.querySelector('.site-moon__disc');
+    if (!disc) return ['no moon'];
+    const m = disc.getBoundingClientRect();
+    const hits: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim() ?? '';
+      if (text === '' || !node.parentElement || node.parentElement.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.left < m.right && r.right > m.left && r.top < m.bottom && r.bottom > m.top) hits.push(text.slice(0, 40));
+      }
+    }
+    return hits;
+  });
+  expect(overlaps, 'text behind the moon').toEqual([]);
+}
+
 /** CSP style-src 'self': no <style> elements and no style attributes anywhere. */
 export async function expectNoInlineStyles(page: Page): Promise<void> {
   const count = await page.evaluate(() => document.querySelectorAll('style, [style]').length);

@@ -6,6 +6,7 @@ import { killMomentActive } from '../killview/killMomentState.js';
 import { startOver } from '../uiState.js';
 import { MoreMenu, type MenuItem } from './MoreMenu.js';
 import { Odometer } from './Odometer.js';
+import './Hud.css';
 
 /**
  * Status bar for the hunt: the Saved per year counter (announced politely when it

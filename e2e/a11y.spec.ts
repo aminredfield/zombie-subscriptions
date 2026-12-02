@@ -31,6 +31,13 @@ test.describe('accessibility (axe)', () => {
     await expectNoSeriousViolations(page, 'the graveyard');
   });
 
+  test('graveyard on a phone (two columns of small stones)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await startDemo(page);
+    await gravesRisen(page);
+    await expectNoSeriousViolations(page, 'the phone graveyard');
+  });
+
   test('dossier of a Vampire (with the price chart)', async ({ page }) => {
     await startDemo(page);
     await gravesRisen(page);

@@ -16,22 +16,30 @@
   min-width: 0;
 }
 
-/* Dust sits under the crumbling monster in the same grid cell. */
+/* Dust sits under the crumbling monster in the same grid cell. The stage is
+   only as tall as the art, so the result text follows right under it. */
 .kill__stage {
+  position: relative;
   display: grid;
   place-items: center;
-  min-height: 7.5rem;
 }
 
 .kill__stage > * {
   grid-area: 1 / 1;
 }
 
-.kill__stage {
-  position: relative;
-  min-height: 9rem;
+/* The art's lower edge is the dust pile: pull the result up to it. */
+.kill--dust .kill__stage + * {
+  margin-top: var(--space-2);
 }
 
+.kill--dust .kill__result {
+  text-align: center;
+}
+
+.kill--dust > .dialog-actions {
+  justify-content: center;
+}
 /* The main action stays in view while the kit scrolls by. */
 .kill__footer {
   position: sticky;

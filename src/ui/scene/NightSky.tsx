@@ -51,8 +51,8 @@ function FogLayer({ layer }: { layer: 1 | 2 | 3 }) {
 }
 
 /**
- * The fixed night behind every screen: sky, moon, stars, a horizon of trees and
- * a fence, and three fog layers drifting at different speeds. Purely
+ * The fixed night behind every screen: sky, stars, a horizon of trees and
+ * a fence, and three fog layers drifting at different speeds. (The moon lives in\n * the page header, so it scrolls away instead of sitting behind text.) Purely
  * decorative: hidden from assistive technology and from the pointer.
  */
 export function NightSky() {
@@ -64,19 +64,6 @@ export function NightSky() {
             <circle key={i} cx={x} cy={y} r={r} fill="#dfe6ff" class={i % 3 === 0 ? 'night__star--twinkle' : undefined} />
           ))}
         </g>
-      </svg>
-      <svg class="night__moon" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="moon-glow">
-            <stop offset="0.35" stop-color="#f4efd9" stop-opacity="0.35" />
-            <stop offset="1" stop-color="#f4efd9" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="60" cy="60" r="60" fill="url(#moon-glow)" />
-        <circle cx="60" cy="60" r="22" fill="#f4efd9" />
-        <circle cx="52" cy="54" r="4" fill="#ddd6bb" />
-        <circle cx="67" cy="66" r="3" fill="#ddd6bb" />
-        <circle cx="64" cy="50" r="2" fill="#ddd6bb" />
       </svg>
       <FogLayer layer={3} />
       <svg

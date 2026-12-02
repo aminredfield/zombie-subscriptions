@@ -19,23 +19,6 @@
   height: 100%;
 }
 
-.night__moon {
-  top: 0.5rem;
-  right: 3%;
-  width: 9rem;
-  height: 9rem;
-  opacity: 0.9;
-}
-
-@media (max-width: 40rem) {
-  .night__moon {
-    top: 3.25rem;
-    right: -1.5rem;
-    width: 6rem;
-    height: 6rem;
-  }
-}
-
 .night__horizon {
   right: 0;
   bottom: 0;
