@@ -78,4 +78,4 @@ Real brand names, service logos, and trademarked terms must not appear in:
 - the demo statement or any fixture shown in the demo
 - screenshots or docs
 
-**Exception — descriptor normalisation code and its unit tests**: real payment-processor prefixes such as `"PAYPAL *"` or `"SQ *"` may appear in `src/parser/` and co-located test files, because the parser must recognise and strip them from real user statements. These are code-level string literals, not UI text or demo content.
+**Exception — descriptor normalisation code and its unit tests**: real payment-processor prefixes such as `"PAYPAL *"` or `"SQ *"`, and payment-network names (e.g. `"visa"`, `"mastercard"`) that card payments carry next to the merchant id, may appear in `src/parser/`, `src/import/` and co-located test files, because the parser and the PDF/Excel import core must recognise and strip them from real user statements. These are code-level string literals for stripping only: they are never shown in the UI and never appear in demo content or synthetic fixtures (fixtures use neutral words such as `card`).

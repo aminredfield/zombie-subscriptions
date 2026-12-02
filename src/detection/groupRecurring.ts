@@ -114,13 +114,90 @@ function price(t: Transaction): number {
  * subscription.
  */
 export function hasSteadyPrice(series: readonly Transaction[]): boolean {
+  const mode = samePriceCount(series);
+  return mode >= 2 && mode * 2 >= series.length;
+}
+
+/** How many charges of a series share its most common price (within SAME_PRICE_TOLERANCE). */
+export function samePriceCount(series: readonly Transaction[]): number {
   const prices = series.map(price);
   let mode = 0;
   for (const p of prices) {
     const same = prices.filter((q) => Math.abs(q - p) <= p * SAME_PRICE_TOLERANCE).length;
     if (same > mode) mode = same;
   }
-  return mode >= 2 && mode * 2 >= prices.length;
+  return mode;
+}
+
+/**
+ * A series that is a subscription: at least 3 charges at one price, and that
+ * price is at least half of the series. A 2-charge series counts only when the
+ * merchant has no other charges at a different price (a new subscription in
+ * its first two months, or the same price resumed later): inside a busy shop,
+ * two equal purchases a week apart are chance.
+ */
+export function isSteadySeries(series: readonly Transaction[], merchant: readonly Transaction[]): boolean {
+  const same = samePriceCount(series);
+  if (series.length === 2) {
+    const p = price(series[0]);
+    return same === 2 && merchant.every((t) => Math.abs(price(t) - p) <= p * SAME_PRICE_TOLERANCE);
+  }
+  return same >= 3 && same * 2 >= series.length;
+}
+
+/** A merchant is a shop when its steady series cover less than this share of its charges. */
+export const SHOP_SHARE = 0.25;
+/** In a shop, a membership needs at least this many monthly charges at one price. */
+export const MEMBERSHIP_MIN = 3;
+
+/** Charges grouped by exact price (minor units, original currency when the statement has one). */
+function byExactPrice(txns: readonly Transaction[]): Transaction[][] {
+  const groups = new Map<number, Transaction[]>();
+  for (const t of txns) {
+    const list = groups.get(price(t));
+    if (list) list.push(t);
+    else groups.set(price(t), [t]);
+  }
+  return [...groups.values()];
+}
+
+/** Every gap of the series is one monthly step (28–33 days): no missed charges. */
+function everyMonth(series: readonly Transaction[]): boolean {
+  return series.every((t, i) => {
+    const prev = series[i - 1];
+    return !prev || classifyGap(dateDiffDays(prev.date, t.date)) === 'monthly';
+  });
+}
+
+/** Runs of consecutive monthly charges (no missed months) in a date-sorted list. */
+function monthlyRuns(txns: readonly Transaction[]): Transaction[][] {
+  return splitByCadence([...txns]).filter((sg) => everyMonth(sg) && dominantInterval(sg) === 'monthly');
+}
+
+/**
+ * The subscription series of one merchant (date-sorted, same-day repeats
+ * removed; `merchant` holds every charge). Normally the steady series the
+ * cadence finds. When those cover less than a quarter of the merchant's
+ * charges, the merchant is a shop: then only a membership counts, found price
+ * by price — at least MEMBERSHIP_MIN charges at exactly one price, one month
+ * apart each time (a shop's random purchases almost never share an exact
+ * price, let alone a month apart three times running).
+ */
+export function subscriptionSeries(
+  primary: Transaction[],
+  merchant: readonly Transaction[],
+): Array<{ sg: Transaction[]; interval: Interval }> {
+  const steady = splitByCadence(primary)
+    .filter((sg) => sg.length >= 2 && isSteadySeries(sg, merchant))
+    .map((sg) => ({ sg, interval: dominantInterval(sg) }))
+    .filter((x): x is { sg: Transaction[]; interval: Interval } => x.interval !== null);
+  const covered = steady.reduce((n, s) => n + s.sg.length, 0);
+  if (covered >= merchant.length * SHOP_SHARE) return steady;
+  return byExactPrice(primary)
+    .filter((g) => g.length >= MEMBERSHIP_MIN)
+    .flatMap(monthlyRuns)
+    .filter((sg) => sg.length >= MEMBERSHIP_MIN)
+    .map((sg) => ({ sg, interval: 'monthly' as const }));
 }
 
 /** Returns the interval that appears most often among consecutive 1x gaps. */
@@ -235,10 +312,8 @@ export function groupRecurring(
       }
     }
 
-    const validSubs = splitByCadence(primary)
-      .filter((sg) => sg.length >= 2 && hasSteadyPrice(sg))
-      .map((sg) => ({ sg, interval: dominantInterval(sg) }))
-      .filter((x): x is { sg: Transaction[]; interval: Interval } => x.interval !== null);
+    // Only series that are subscriptions become charges; Doppelgangers and same-day doubles attach to those alone.
+    const validSubs = subscriptionSeries(primary, sorted);
 
     validSubs.sort((a, b) => compareTransactions(a.sg[0], b.sg[0]));
 

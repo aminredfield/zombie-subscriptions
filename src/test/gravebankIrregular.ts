@@ -58,8 +58,20 @@ function payment(mid: string, tid: string, date: string, minor: number, random: 
   return { date, time: `${hh}:${mm}:${ss}`, docNo: `I${n}`, amount: (minor / 100).toFixed(2), lines: wrap(text) };
 }
 
+export interface IrregularOptions {
+  /** Chance repeats in the busy shop: this many purchases of one identical amount, a week apart (2–4). */
+  chanceRepeats?: number;
+  /** Same-day pairs in the busy shop: this many days with two purchases of the same amount. */
+  sameDayPairs?: number;
+  /** A monthly membership at the busy shop: this many monthly charges of one price (3+). */
+  membershipMonths?: number;
+}
+
+/** The price of the busy shop's membership, when there is one. */
+export const MEMBERSHIP_AMOUNT = '49900.00';
+
 /** 130 irregular payments to one merchant and 3–6 to each of five others, over 12 months of 2025. */
-export function irregularRecords(seed = 1031): GraveRecord[] {
+export function irregularRecords(seed = 1031, options: IrregularOptions = {}): GraveRecord[] {
   const random = rng(seed);
   const base = Date.UTC(2025, 0, 1);
   const out: GraveRecord[] = [];
@@ -70,6 +82,22 @@ export function irregularRecords(seed = 1031): GraveRecord[] {
   for (const d of [...days].sort((a, b) => a - b)) {
     const minor = Math.round((3000 + random() * 247_000) * 100);
     out.push(payment(IRREGULAR_MIDS.busy, '10005501', isoDay(base, d), minor, random, n++));
+  }
+  // Chance repeats: the same basket bought a few weeks running (not a subscription).
+  for (let k = 0; k < (options.chanceRepeats ?? 0); k++) {
+    out.push(payment(IRREGULAR_MIDS.busy, '10005501', isoDay(base, 60 + k * 7), 1_870_000, random, n++));
+  }
+  // Same-day pairs: two identical purchases on one day.
+  for (let k = 0; k < (options.sameDayPairs ?? 0); k++) {
+    const day = 100 + k * 23;
+    const minor = Math.round((5000 + random() * 50_000) * 100);
+    out.push(payment(IRREGULAR_MIDS.busy, '10005501', isoDay(base, day), minor, random, n++));
+    out.push(payment(IRREGULAR_MIDS.busy, '10005501', isoDay(base, day), minor, random, n++));
+  }
+  // A real monthly membership billed by the same shop, on the 3rd of each month.
+  for (let k = 0; k < (options.membershipMonths ?? 0); k++) {
+    const date = new Date(Date.UTC(2025, k, 3)).toISOString().slice(0, 10);
+    out.push(payment(IRREGULAR_MIDS.busy, '10005501', date, Math.round(Number(MEMBERSHIP_AMOUNT) * 100), random, n++));
   }
   // Occasional merchants: 3–6 payments each, scattered, never the same amount twice.
   IRREGULAR_MIDS.occasional.forEach((mid, i) => {
