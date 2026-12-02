@@ -116,7 +116,9 @@ export function writeXlsx(sheets: readonly XSheet[], options: XlsxOptions = {}):
       .join('')}</sst>`,
   );
   // A fixed timestamp keeps the output byte-for-byte stable (samples/ is committed).
-  return zipSync(files, { level: 6, mtime: '2026-01-01T00:00:00Z' });
+  // ZIP stores DOS local time and fflate reads it with the local getters, so the
+  // date must be a local wall-clock time: midnight local is 2026-01-01 00:00 in every time zone.
+  return zipSync(files, { level: 6, mtime: new Date(2026, 0, 1) });
 }
 
 /** The serial of an ISO date in the 1900 system (after 1900-03-01) or the 1904 system. */
