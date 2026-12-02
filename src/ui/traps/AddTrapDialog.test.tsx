@@ -5,6 +5,8 @@ import { traps } from '../../traps/trapStore.js';
 import { monsters, resetHunt, startHunt } from '../../monsters/monsterStore.js';
 import { trapDialogOpen } from '../uiState.js';
 import { addDaysIso, todayIso } from '../../utils/date.js';
+import { SAMPLE_SERVICE, sampleSignupEmail, sampleTrialEnd } from '../../traps/sampleEmail.js';
+import { parseSignupEmail } from '../../traps/parseSignupEmail.js';
 
 function inDays(days: number): string {
   return addDaysIso(todayIso(new Date()), days);
@@ -68,6 +70,25 @@ describe('AddTrapDialog', () => {
     expect(monsters.value.map((m) => m.types)).toEqual([['Trap']]);
   });
 
+  it('the sample signup email pastes a SYNTHETIC email and fills the form, but adds nothing until Add', () => {
+    openDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Use a sample signup email' }));
+    const pasted = field('Email text (optional)').value;
+    expect(pasted).toMatch(/^SYNTHETIC SAMPLE/);
+    expect(pasted).toContain(`Welcome to ${SAMPLE_SERVICE}!`);
+    expect(field('Service name').value).toBe(SAMPLE_SERVICE);
+    expect(field('Trial ends on').value).toBe(inDays(14));
+    expect(field('Price after the trial').value).toBe('7.99');
+    expect(field('Currency').value).toBe('USD');
+    expect(screen.getByRole('radio', { name: 'Monthly' })).toHaveProperty('checked', true);
+    expect(screen.getByText(/Nothing is saved until you press Add/)).toBeTruthy();
+    expect(traps.value).toEqual([]);
+    expect(monsters.value).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(traps.value).toHaveLength(1);
+    expect(traps.value[0]).toMatchObject({ service: SAMPLE_SERVICE, price: 799, currency: 'USD', interval: 'monthly' });
+  });
+
   it('rejects a trial end date in the past, marks the field and keeps the dialog open', () => {
     openDialog();
     fireEvent.input(field('Service name'), { target: { value: 'Vexa Play' } });
@@ -98,6 +119,15 @@ describe('AddTrapDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(traps.value[0]).toMatchObject({ service: 'Bonelight Studio', price: 5900, currency: 'EUR', interval: 'yearly' });
     expect(monsters.value[0]?.charge.annualCost).toBe(5900);
+  });
+
+  it('the sample email always ends its trial 14 days out, across month and year ends', () => {
+    for (const now of [new Date(2026, 0, 20), new Date(2026, 11, 25), new Date(2028, 1, 20)]) {
+      const guess = parseSignupEmail(sampleSignupEmail(now));
+      expect(guess.trialEndDate).toBe(sampleTrialEnd(now));
+      expect(sampleTrialEnd(now)).toBe(addDaysIso(todayIso(now), 14));
+      expect(guess).toMatchObject({ service: SAMPLE_SERVICE, price: 799, currency: 'USD', interval: 'monthly' });
+    }
   });
 
   it('Cancel closes without adding', () => {

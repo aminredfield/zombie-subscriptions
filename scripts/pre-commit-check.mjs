@@ -132,6 +132,18 @@ try {
   fail('git staged CSV check', String(e instanceof Error ? e.message : e).slice(0, 120));
 }
 
+// ── 3b. Staged PDF and spreadsheet statements must be synthetic ───────────────
+// Binary files have no readable first line, so the name must say SYNTHETIC.
+const STATEMENT_BINARY = /\.(pdf|xlsx|xlsm|xls|ods)$/i;
+try {
+  const staged = run('git diff --cached --name-only').trim().split('\n').filter(Boolean);
+  const unmarked = staged.filter((f) => STATEMENT_BINARY.test(f) && !basename(f).includes('SYNTHETIC'));
+  if (unmarked.length > 0) fail('staged PDF/spreadsheet missing SYNTHETIC in filename', unmarked.join(', '));
+  else pass('staged PDF and spreadsheet files are synthetic (or none staged)');
+} catch (e) {
+  fail('git staged PDF/spreadsheet check', String(e instanceof Error ? e.message : e).slice(0, 120));
+}
+
 // ── 4. No obvious secrets in staged files ─────────────────────────────────────
 const SECRET_RE = /(api[_-]?key|secret|password|token|private[_-]?key)\s*[:=]\s*['"][^\s'"]{8,}/i;
 try {
@@ -141,6 +153,7 @@ try {
     const abs = join(cwd, f);
     if (!existsSync(abs)) continue;
     if (statSync(abs).size > 500_000) continue;
+    if (STATEMENT_BINARY.test(f)) continue; // binary: covered by check 3b
     const content = readFileSync(abs, 'utf-8');
     if (SECRET_RE.test(content)) {
       fail('possible secret in staged file', f);

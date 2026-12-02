@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import type { TrapField } from '../../detection/trap.js';
 import { parseSignupEmail } from '../../traps/parseSignupEmail.js';
 import { addTrap } from '../../traps/trapStore.js';
+import { sampleSignupEmail } from '../../traps/sampleEmail.js';
 import {
   EMPTY_TRAP_FORM,
   applyGuess,
@@ -35,12 +36,12 @@ export function AddTrapDialog() {
   const set = <K extends keyof TrapFormValues>(key: K, value: TrapFormValues[K]): void =>
     setValues((current) => ({ ...current, [key]: value }));
 
-  function fillFromEmail(): void {
-    if (email.trim() === '') {
+  function fillFromEmail(text: string = email): void {
+    if (text.trim() === '') {
       setNotice('Paste the email text first.');
       return;
     }
-    const guess = parseSignupEmail(email);
+    const guess = parseSignupEmail(text);
     const found = [guess.service, guess.trialEndDate, guess.price, guess.currency].filter((v) => v !== undefined);
     setValues((current) => applyGuess(current, guess));
     setErrors({});
@@ -49,6 +50,13 @@ export function AddTrapDialog() {
         ? 'We could not find anything in that email. Fill in the form by hand.'
         : 'We filled in what we could find. Check every field. Nothing is saved until you press Add.',
     );
+  }
+
+  /** Paste the SYNTHETIC sample email and fill the form through the same parser. */
+  function pasteSampleEmail(): void {
+    const sample = sampleSignupEmail(new Date());
+    setEmail(sample);
+    fillFromEmail(sample);
   }
 
   function submit(event: JSX.TargetedEvent<HTMLFormElement, Event>): void {
@@ -169,16 +177,20 @@ export function AddTrapDialog() {
               value={email}
               onInput={(e) => setEmail(e.currentTarget.value)}
             />
-            <div>
-              <button type="button" class="btn" onClick={fillFromEmail}>
+            <div class="trap-form__email-actions">
+              <button type="button" class="btn" onClick={() => fillFromEmail()}>
                 Fill the form from this email
+              </button>
+              <button type="button" class="btn" onClick={pasteSampleEmail}>
+                Use a sample signup email
               </button>
             </div>
           </div>
         </details>
         <p class="muted trap-form__notice" role="status">
           {notice}
-        </p>        <div class="dialog-actions">
+        </p>
+        <div class="dialog-actions">
           <button type="submit" class="btn btn--primary">
             Add
           </button>

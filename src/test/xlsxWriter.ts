@@ -115,7 +115,8 @@ export function writeXlsx(sheets: readonly XSheet[], options: XlsxOptions = {}):
       .map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`)
       .join('')}</sst>`,
   );
-  return zipSync(files, { level: 6 });
+  // A fixed timestamp keeps the output byte-for-byte stable (samples/ is committed).
+  return zipSync(files, { level: 6, mtime: '2026-01-01T00:00:00Z' });
 }
 
 /** The serial of an ISO date in the 1900 system (after 1900-03-01) or the 1904 system. */

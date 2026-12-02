@@ -14,3 +14,4 @@ playwright-report/
 *.ods
 # ...except synthetic fixtures (fictional data only).
 !src/fixtures/synthetic/**
+!samples/*SYNTHETIC*

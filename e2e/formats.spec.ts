@@ -173,6 +173,32 @@ test.describe('calm UI defaults', () => {
     const currency = await form.getByLabel('Currency').boundingBox();
     expect(Math.abs((price?.y ?? 0) - (currency?.y ?? 1)), 'price and currency share a row').toBeLessThan(2);
   });
+
+  test('add a trap in one click with the sample signup email; nothing rises until Add', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Try the haunted demo statement' }).click();
+    await gravesRisen(page);
+    await page.getByRole('button', { name: 'Add a trap' }).click();
+    const form = page.getByRole('dialog', { name: 'Add a trap' });
+    await form.getByText('Have the signup email? Paste it to fill the form').click();
+    await form.getByRole('button', { name: 'Use a sample signup email' }).click();
+    await expect(form.getByLabel('Email text (optional)')).toHaveValue(/^SYNTHETIC SAMPLE/);
+    await expect(form.getByLabel('Service name')).toHaveValue('Hollowbell Radio');
+    const end = await page.evaluate(() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 14);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+    await expect(form.getByLabel('Trial ends on')).toHaveValue(end);
+    await expect(form.getByLabel('Price after the trial')).toHaveValue('7.99');
+    await expect(form.getByLabel('Currency')).toHaveValue('USD');
+    await expect(form.getByRole('status')).toContainText('Nothing is saved until you press Add');
+    await expect(grave(page, 'Hollowbell Radio')).toHaveCount(0);
+    await expectNoSeriousViolations(page, 'the Add a trap dialog filled from the sample email');
+    await form.getByRole('button', { name: 'Add' }).click();
+    await expect(form).toBeHidden();
+    await expect(grave(page, 'Hollowbell Radio')).toBeVisible();
+  });
 });
 
 for (const width of [375, 1280]) {
