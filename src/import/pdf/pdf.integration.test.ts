@@ -16,6 +16,7 @@ import { detectAll } from '../../detection/detectAll.js';
 import { toMonster } from '../../monsters/Monster.js';
 import { OWNER, graveRecords, layoutStatement } from '../../test/gravebank.js';
 import { writePdf } from '../../test/pdfWriter.js';
+import { BAND_LABELS, docNumber, layoutBandStatement } from '../../test/gravebankBand.js';
 
 beforeAll(() => {
   const require = createRequire(import.meta.url);
@@ -89,6 +90,28 @@ describe('PDF statements through pdf.js', () => {
     const haunt = monsters.find((m) => m.name === 'Haunt and Stream');
     expect(haunt?.types).not.toContain('Vampire');
     expect(haunt?.charge.amountNote).toBe('Amount changed — may be currency conversion');
+  });
+
+  it('the real-statement header band (two-line labels) gives 5 columns and the Ghost', async () => {
+    const { table } = await tableFrom(writePdf(layoutBandStatement()));
+    expect(table.header).toEqual([...BAND_LABELS]);
+    expect(table.rows).toHaveLength(records.length);
+    expect(table.rows[0]?.slice(0, 4)).toEqual([
+      `${records[0]?.date} ${records[0]?.time}`,
+      records[0]?.date.split('-').reverse().join('.'),
+      docNumber(0),
+      records[0]?.amount,
+    ]);
+    const map = initialColumnMap(table);
+    expect(map).toMatchObject({ date: 0, amount: 3, description: 4 });
+    if (!map) return;
+    const paid = new Set(directionGroups(table, map.description).filter((g) => g.preselected).map((g) => g.key));
+    const result = parseCsv(tableToCsv(table, { columnMap: map, outflow: paid }), { columnMap: map, amountSign: 'keep' });
+    if (result.kind !== 'ParseSuccess') throw new Error(result.kind);
+    const ghost = detectAll(result.transactions)
+      .map((c) => toMonster(c, 'dormant'))
+      .find((m) => m.types.includes('Ghost'));
+    expect(ghost?.name).toBe('Card payment · merchant …1882');
   });
 
   it('a PDF with no text layer is recognised as a scanned image', async () => {

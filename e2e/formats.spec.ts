@@ -12,6 +12,7 @@ import { animationsSettled, expectNoHorizontalScroll, grave, gravesRisen, openKi
 import { OWNER, graveRecords, layoutStatement } from '../src/test/gravebank.js';
 import { writePdf } from '../src/test/pdfWriter.js';
 import { gravebankXlsx } from '../src/test/gravebankXlsx.js';
+import { layoutBandStatement } from '../src/test/gravebankBand.js';
 
 const pdfBuffer = (scanned = false): Buffer => Buffer.from(writePdf(layoutStatement(graveRecords(), { linesPerPage: 40 }), scanned));
 
@@ -58,6 +59,15 @@ test.describe('PDF statements', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { level: 2, name: 'Card payment · merchant …1882' })).toBeVisible();
     await expect(dialog).toContainText('Unknown recurring charge — check it.');
+    await expectNoOwnerData(page);
+  });
+
+  test('a PDF whose header is a band of two-line labels still reaches the Ghost', async ({ page }) => {
+    await choose(page, 'gravebank-band.pdf', 'application/pdf', Buffer.from(writePdf(layoutBandStatement())));
+    await answerDirection(page);
+    await gravesRisen(page);
+    await expect(grave(page, 'Card payment · merchant …1882')).toContainText('Ghost');
+    await expect(grave(page, 'Grimbyte Cloud')).toBeVisible();
     await expectNoOwnerData(page);
   });
 
