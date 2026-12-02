@@ -1,4 +1,4 @@
-﻿import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const DEMO_BUTTON = 'Try the haunted demo statement';
 

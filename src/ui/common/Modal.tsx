@@ -18,6 +18,9 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+/** Open dialogs, oldest first. Only the last one answers Esc. */
+const openModals: symbol[] = [];
+
 /**
  * Accessible modal dialog: focus moves in, Tab cycles inside, Esc closes,
  * focus returns to the opener, the page behind does not scroll.
@@ -34,8 +37,10 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const returnRef = useRef(returnFocus);
+  const dismissibleRef = useRef(dismissible);
   closeRef.current = onClose;
   returnRef.current = returnFocus;
+  dismissibleRef.current = dismissible;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -52,7 +57,24 @@ export function Modal({
     };
     document.addEventListener('focusin', onFocusIn);
 
+    // Esc is heard on the whole document, not only inside the dialog: when the
+    // focused control is removed (switching between the dossier and the Kill
+    // view), focus sits on <body> until the new view focuses its heading, and an
+    // Esc pressed in that gap must still close the dialog. Only the topmost
+    // open dialog responds.
+    const token = Symbol('modal');
+    openModals.push(token);
+    const onDocumentKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || openModals[openModals.length - 1] !== token) return;
+      if (!dismissibleRef.current) return;
+      event.stopPropagation();
+      closeRef.current();
+    };
+    document.addEventListener('keydown', onDocumentKeyDown);
+
     return () => {
+      document.removeEventListener('keydown', onDocumentKeyDown);
+      openModals.splice(openModals.indexOf(token), 1);
       document.removeEventListener('focusin', onFocusIn);
       document.body.classList.remove('modal-open');
       // Wait a tick: the grave may have moved to another section and been re-created.
@@ -64,11 +86,7 @@ export function Modal({
   }, []);
 
   function onKeyDown(event: JSX.TargetedKeyboardEvent<HTMLDivElement>): void {
-    if (event.key === 'Escape' && dismissible) {
-      event.stopPropagation();
-      closeRef.current();
-      return;
-    }
+    // Esc is handled on the document (see the effect above).
     if (event.key !== 'Tab') return;
 
     const dialog = dialogRef.current;

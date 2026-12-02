@@ -100,6 +100,8 @@ test.describe('kill kit', () => {
     const cancel = headings.findIndex((h) => h.startsWith('How to cancel'));
     expect(findOut).toBeGreaterThanOrEqual(0);
     expect(findOut).toBeLessThan(cancel);
+    await expect(dialog).toContainText('Once you know who it is, sign in to their website');
+    await expect(dialog).not.toContainText(/\bPmt\b/);
 
     await dialog.getByRole('button', { name: 'I cancelled it' }).click();
     await expect(savedCounter(page)).toHaveText('Saved per year: $59.88');
@@ -168,6 +170,7 @@ test.describe('kill kit', () => {
     const ics = await downloaded(page, () =>
       dialog.getByRole('button', { name: 'Download calendar reminder (.ics)' }).click(),
     );
+    await expect(dialog.getByRole('heading', { name: 'Dispute message' })).toHaveCount(0);
     expect(ics.download.suggestedFilename()).toBe('cancel-reminder-vexa-play.ics');
     expect(ics.text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.text.endsWith('END:VCALENDAR\r\n')).toBe(true);
@@ -237,7 +240,8 @@ test.describe('kill kit at 375 px', () => {
     await page.getByRole('button', { name: /^Kill it with/ }).click();
     await expectNoHorizontalScroll(page);
     await page.getByRole('button', { name: 'Back to the dossier' }).click();
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    // Escape right away, before the dossier has moved focus to its heading.
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
     await page.getByRole('button', { name: 'Add a trap' }).click();

@@ -18,6 +18,8 @@ interface Wording {
   no: string;
   hint: string;
   zombie: string;
+  /** Takes back a "No" answer. */
+  undoNo: string;
 }
 
 function wordingFor(monster: Monster): Wording {
@@ -28,6 +30,7 @@ function wordingFor(monster: Monster): Wording {
       no: "No, I won't keep it",
       hint: 'Only you know. If you will not keep it, cancel before the trial ends.',
       zombie: 'You will not keep it. Cancel it before the trial ends, then kill it.',
+      undoNo: "Actually, I'll keep it",
     };
   }
   if (monster.types.includes('Ghost')) {
@@ -37,6 +40,7 @@ function wordingFor(monster: Monster): Wording {
       no: "No, I don't recognise it",
       hint: 'Only you know. A statement cannot say who is behind a charge like this.',
       zombie: 'You do not recognise it. Find out who it is, cancel it, then kill it.',
+      undoNo: 'Actually, I know this charge',
     };
   }
   return {
@@ -45,6 +49,7 @@ function wordingFor(monster: Monster): Wording {
     no: "No, I don't use it",
     hint: "Only you know. A statement can't tell.",
     zombie: 'You can kill it once you have cancelled it.',
+    undoNo: 'Actually, I still use it',
   };
 }
 
@@ -120,7 +125,7 @@ export function Interrogation({ monster }: { monster: Monster }) {
               Kill it with {WEAPON_PHRASE[weapon]}
             </button>
             <button type="button" class="btn" onClick={() => tame(id)}>
-              Actually, I still use it
+              {words.undoNo}
             </button>
           </div>
         </>

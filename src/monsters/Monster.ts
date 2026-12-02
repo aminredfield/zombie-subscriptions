@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Monster.ts
  * The runtime model of one recurring charge during the hunt.
  * Imports from detection/ only; nothing here knows about the UI.

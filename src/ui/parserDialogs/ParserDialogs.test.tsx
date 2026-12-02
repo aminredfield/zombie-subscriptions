@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { ColumnMappingDialog } from './ColumnMappingDialog.js';
 import { DateFormatDialog } from './DateFormatDialog.js';

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { HoundAnimation, WALK_MS } from './HoundAnimation.js';
 import { beginSession, phase, resetSession } from '../../monsters/parseSession.js';

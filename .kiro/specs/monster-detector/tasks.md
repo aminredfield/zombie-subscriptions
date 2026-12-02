@@ -1,4 +1,4 @@
-﻿# Tasks — Monster Detector
+# Tasks — Monster Detector
 
 - [x] Task 1 — Detection types
 - [x] Task 2 — Stable ID

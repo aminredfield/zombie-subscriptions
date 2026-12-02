@@ -1,4 +1,4 @@
-﻿/**
+/**
  * monsterStore.ts
  * Preact-signals store for the hunt. In memory only; nothing is persisted.
  */

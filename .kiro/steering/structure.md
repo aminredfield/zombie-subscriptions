@@ -1,4 +1,4 @@
-﻿# Structure — Zombie Subscriptions
+# Structure — Zombie Subscriptions
 
 ```
 zombie-subscriptions/

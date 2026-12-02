@@ -1,4 +1,4 @@
-﻿/**
+/**
  * trapForm.ts
  * The "Add a trap" form: text values in, a validated Trap or field errors out.
  */
@@ -26,17 +26,30 @@ export const EMPTY_TRAP_FORM: TrapFormValues = {
 
 export type TrapFormErrors = Partial<Record<TrapField, string>>;
 
-/** "9.99", "9,99", "$9.99", "10" → minor units. Null when it is not a price. */
+/**
+ * "9.99", "9,99", "$9.99", "10" → minor units. Also a thousands separator with
+ * the other mark as the decimal: "1,299.50" and "1.299,50" → 129950.
+ * Null when it is not a price. "10.999" is refused: three digits after a single
+ * mark could be a thousands group or a typo, and we do not guess.
+ */
 export function parsePriceToMinor(text: string): number | null {
   const cleaned = text
     .trim()
     .replace(/^[^\d-]+/, '')
     .replace(/\s+/g, '');
-  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(cleaned);
-  if (!match) return null;
-  const major = Number(match[1]);
-  const cents = Number((match[2] ?? '').padEnd(2, '0'));
-  return major * 100 + cents;
+  const simple = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(cleaned);
+  if (simple) return toMinor(simple[1] ?? '', simple[2]);
+  // 1,299.50 / 1.299,50 / 12,345,678.90: groups of three, then the other mark and 1–2 decimals.
+  const grouped = /^(\d{1,3})([.,])(\d{3}(?:\2\d{3})*)([.,])(\d{1,2})$/.exec(cleaned);
+  if (grouped && grouped[2] !== grouped[4]) {
+    const thousands = grouped[2] ?? '';
+    return toMinor(`${grouped[1] ?? ''}${(grouped[3] ?? '').split(thousands).join('')}`, grouped[5]);
+  }
+  return null;
+}
+
+function toMinor(majorDigits: string, decimals: string | undefined): number {
+  return Number(majorDigits) * 100 + Number((decimals ?? '').padEnd(2, '0'));
 }
 
 /** Minor units → "9.99". */

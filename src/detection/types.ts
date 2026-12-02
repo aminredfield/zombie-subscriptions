@@ -1,4 +1,4 @@
-﻿/**
+/**
  * types.ts — All shared types for the monster detection layer.
  * No logic; pure type declarations.
  */

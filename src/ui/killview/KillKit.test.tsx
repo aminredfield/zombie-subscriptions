@@ -105,6 +105,21 @@ describe('KillKit letters', () => {
     expect(letter('Cancellation letter')).not.toContain('card ending');
   });
 
+  it('a Ghost kit never shows the normalised merchant, and its generic steps name nobody', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    const text = document.body.textContent ?? '';
+    expect(text).not.toMatch(/\bPmt\b/);
+    expect(text).toContain('Once you know who it is, sign in to their website and open your account settings.');
+  });
+
+  it('a Ghost kit follows the Service name the user types', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    fireEvent.input(screen.getByLabelText('Service name'), { target: { value: 'Phantom Notes' } });
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Sign in to the Phantom Notes website and open your account settings.');
+    expect(text).not.toContain("Phantom Notes's");
+  });
+
   it('lets the user rename the service (useful for a Ghost)', () => {
     kitFor(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
     const service = screen.getByLabelText<HTMLInputElement>('Service name');
@@ -164,6 +179,35 @@ describe('KillKit for a Trap', () => {
     expect(text).toContain('The trial ends on Mar 15, 2026 and then costs $9.99 / month');
     expect(text).toContain('Cancel before Mar 15, 2026');
     expect(screen.getByRole('button', { name: 'Download calendar reminder (.ics)' })).toBeTruthy();
+    // A trial has no charges yet: nothing to dispute.
+    expect(screen.queryByRole('heading', { name: 'Dispute message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /dispute/i })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Cancellation letter' })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('an unknown trial service: generic steps without the statement step, and no dispute', () => {
+    const today = new Date(2026, 2, 10);
+    vi.useFakeTimers({ now: today, toFake: ['Date'] });
+    const trap = createTrap({
+      service: 'Phantom Notes',
+      trialEndDate: '2026-03-15',
+      price: 499,
+      currency: 'USD',
+      interval: 'monthly',
+      today,
+    });
+    startHunt([]);
+    addTrap(trap);
+    zombify(trap.id);
+    const monster = getMonster(trap.id);
+    if (!monster) throw new Error('no trap monster');
+    render(<KillKit monster={monster} />);
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Sign in to the Phantom Notes website');
+    expect(text).not.toContain("Phantom Notes's");
+    expect(text).not.toContain('as it appears on your statement');
+    expect(screen.queryByRole('heading', { name: 'Dispute message' })).toBeNull();
     vi.useRealTimers();
   });
 });

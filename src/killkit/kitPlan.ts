@@ -7,7 +7,7 @@
 import type { RecurringCharge } from '../detection/types.js';
 import { formatMoney, formatPerPeriod } from '../utils/currency.js';
 import { billingDay, formatDateSpan, formatDisplayDate } from '../utils/date.js';
-import { findRecipe } from './recipes.js';
+import { findRecipe, genericRecipe } from './recipes.js';
 import type { FrictionTrap, KitPlan, PriceRise } from './types.js';
 
 export interface TrialInfo {
@@ -22,7 +22,11 @@ export interface KitPlanInput {
   siblings: readonly RecurringCharge[];
   /** Data-derived types, plus "Zombie" and "Trap" where they apply. */
   types: readonly string[];
-  /** What to look up the recipe by. Defaults to the charge's normalised merchant. */
+  /**
+   * What to look up the recipe by. Defaults to the charge's normalised merchant,
+   * except for a Ghost: its normalised merchant ("Pmt") is never shown, so a
+   * Ghost without a name the user typed gets generic steps that name nobody.
+   */
   recipeName?: string;
   trial?: TrialInfo;
 }
@@ -85,7 +89,13 @@ function priceRise(charge: RecurringCharge): PriceRise | null {
 
 export function buildKitPlan(input: KitPlanInput): KitPlan {
   const { charge, siblings, types, trial } = input;
-  const base = findRecipe(input.recipeName ?? charge.merchant);
+  const options = { trial: trial !== undefined };
+  const typed = input.recipeName?.trim();
+  const base = types.includes('Ghost')
+    ? typed
+      ? findRecipe(typed, options)
+      : genericRecipe(null, options)
+    : findRecipe(typed || charge.merchant, options);
 
   let recipe = base;
   if (trial) {

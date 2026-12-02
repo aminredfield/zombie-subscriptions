@@ -1,5 +1,5 @@
 import type { RecurringCharge } from '../../detection/types.js';
-import { charges } from '../../monsters/monsterStore.js';
+import { charges, getMonster } from '../../monsters/monsterStore.js';
 import type { Monster } from '../../monsters/Monster.js';
 import { formatMoney, formatPerPeriod } from '../../utils/currency.js';
 import { formatDateSpan, formatDisplayDate } from '../../utils/date.js';
@@ -58,7 +58,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
               <ul class="explain__list">
                 {siblings.map((s) => (
                   <li key={s.id}>
-                    <strong>{s.merchant}</strong>, {formatPerPeriod(s.latestAmount, s.currency, s.interval)},{' '}
+                    <strong>{getMonster(s.id)?.name ?? s.merchant}</strong>, {formatPerPeriod(s.latestAmount, s.currency, s.interval)},{' '}
                     {span(s)}
                   </li>
                 ))}

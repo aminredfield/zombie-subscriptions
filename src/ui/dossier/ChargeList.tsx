@@ -3,7 +3,7 @@ import { formatMoney } from '../../utils/currency.js';
 import { formatDisplayDate } from '../../utils/date.js';
 
 /** Every charge with its date, then the related refunds. */
-export function ChargeList({ charge }: { charge: RecurringCharge }) {
+export function ChargeList({ charge, name }: { charge: RecurringCharge; name: string }) {
   const hasOriginal = charge.transactions.some((t) => t.originalAmount !== undefined && t.originalCurrency);
   return (
     <div class="stack">
@@ -11,7 +11,7 @@ export function ChargeList({ charge }: { charge: RecurringCharge }) {
         <h3 id="charges-title">Every charge</h3>
         <table class="charges">
           <caption class="sr-only">
-            Every charge for {charge.merchant}, oldest first
+            Every charge for {name}, oldest first
           </caption>
           <thead>
             <tr>

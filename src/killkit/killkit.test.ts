@@ -91,12 +91,37 @@ describe('recipes', () => {
       expect(text).toContain('ask your bank to stop the payment');
     });
 
-    it('names the service in the first step', () => {
-      expect(generic.steps[0]).toContain("Some Unlisted Service's website");
+    it('names the service in the first step, without a possessive', () => {
+      expect(generic.steps[0]).toBe('Sign in to the Some Unlisted Service website and open your account settings.');
+    });
+
+    it('never builds "X\'s" from a service name, even a name ending in s', () => {
+      for (const name of ['Phantom Notes', 'Some Unlisted Service', 'Bones']) {
+        const text = genericRecipe(name).steps.join('\n');
+        expect(text, name).toContain(`the ${name} website`);
+        expect(text, name).not.toContain(`${name}'s`);
+        expect(text, name).not.toContain(`${name}'`);
+      }
     });
 
     it('copes with an empty name', () => {
       expect(genericRecipe('').steps[0]).toContain('the service');
+    });
+
+    it('with no name (a Ghost) names nobody', () => {
+      const steps = genericRecipe(null).steps;
+      expect(steps[0]).toBe('Once you know who it is, sign in to their website and open your account settings.');
+      expect(genericRecipe(null).merchant).toBe('');
+    });
+
+    it('for a trial, drops the step about the name on your statement', () => {
+      const trial = genericRecipe('Phantom Notes', { trial: true }).steps.join('\n');
+      expect(trial).not.toMatch(/statement/i);
+      expect(trial).not.toContain('stop the payment');
+      expect(trial).toContain('the Phantom Notes website');
+      expect(findRecipe('Phantom Notes', { trial: true }).steps).toEqual(
+        genericRecipe('Phantom Notes', { trial: true }).steps,
+      );
     });
   });
 });
@@ -154,6 +179,22 @@ describe('kit plan', () => {
 
     it('uses the generic cancel recipe, because the merchant is unknown', () => {
       expect(plan.recipe.generic).toBe(true);
+    });
+
+    it('never shows the normalised Ghost merchant: the generic steps name nobody', () => {
+      expect(plan.recipe.steps[0]).toBe(
+        'Once you know who it is, sign in to their website and open your account settings.',
+      );
+      expect(plan.recipe.merchant).toBe('');
+      expect(JSON.stringify(plan)).not.toMatch(/\bPmt\b/);
+    });
+
+    it('uses the name the user typed for a Ghost, and its recipe when there is one', () => {
+      const typed = buildKitPlan({ charge, siblings: [], types: ['Ghost', 'Zombie'], recipeName: 'Phantom Notes' });
+      expect(typed.recipe.steps[0]).toBe('Sign in to the Phantom Notes website and open your account settings.');
+      const known = buildKitPlan({ charge, siblings: [], types: ['Ghost', 'Zombie'], recipeName: 'Wraith Reads' });
+      expect(known.recipe.generic).toBe(false);
+      expect(known.recipe.merchant).toBe('Wraith Reads');
     });
 
     it('never says fraud', () => {
@@ -226,6 +267,29 @@ describe('kit plan', () => {
       expect(plan.recipe.friction[0]?.kind).toBe('cancel-before-renewal');
       expect(plan.recipe.friction[0]?.text).toContain('Cancel before Mar 20, 2026');
       expect(plan.killNote).toContain('2 days before');
+    });
+
+    it('an unknown trial service gets generic steps without the statement step', () => {
+      const plan = buildKitPlan({
+        charge: mkCharge({ id: 't', merchant: 'Phantom Notes', dates: [] }),
+        siblings: [],
+        types: ['Trap', 'Zombie'],
+        recipeName: 'Phantom Notes',
+        trial: { trialEndDate: '2026-03-20', priceText: '$9.99 / month' },
+      });
+      expect(plan.recipe.generic).toBe(true);
+      const text = plan.recipe.steps.join('\n');
+      expect(text).toContain('Sign in to the Phantom Notes website');
+      expect(text).not.toMatch(/as it appears on your statement/);
+    });
+
+    it('a charge that is not a trial keeps the statement step', () => {
+      const plan = buildKitPlan({
+        charge: mkCharge({ id: 'u', merchant: 'Phantom Notes' }),
+        siblings: [],
+        types: ['Zombie'],
+      });
+      expect(plan.recipe.steps.join('\n')).toContain('as it appears on your statement');
     });
   });
 });

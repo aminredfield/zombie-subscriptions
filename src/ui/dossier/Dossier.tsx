@@ -73,7 +73,7 @@ function DossierBody({ monster }: { monster: Monster }) {
       )}
 
       <Interrogation monster={monster} />
-      {monster.trap ? <TrapDetails trap={monster.trap} /> : <ChargeList charge={charge} />}
+      {monster.trap ? <TrapDetails trap={monster.trap} /> : <ChargeList charge={charge} name={monster.name} />}
 
       <button type="button" class="btn" onClick={closeDossier}>
         Close

@@ -154,28 +154,48 @@ const ALL: readonly Recipe[] = [
 /** The lookup table: lower-cased normalised merchant → recipe. */
 export const RECIPES: ReadonlyMap<string, Recipe> = new Map(ALL.map((r) => [r.merchant.toLowerCase(), r]));
 
+export interface GenericRecipeOptions {
+  /** A free trial: nothing has been charged yet, so there is no statement entry to quote. */
+  trial?: boolean;
+}
+
 /**
  * The route that works for almost any service. Used when no recipe exists.
  * Mentions app stores in general terms only, never a store by name.
+ *
+ * `serviceName` null means we do not know who it is (a Ghost): the steps then
+ * name nobody. A name is never turned into a possessive ("X's"); it reads
+ * "the X website".
  */
-export function genericRecipe(serviceName: string): Recipe {
-  const name = serviceName.trim() === '' ? 'the service' : serviceName.trim();
+export function genericRecipe(serviceName: string | null, options: GenericRecipeOptions = {}): Recipe {
+  const name = serviceName?.trim() ?? '';
+  const signIn =
+    serviceName === null
+      ? 'Once you know who it is, sign in to their website and open your account settings.'
+      : name === ''
+        ? "Sign in to the service's website and open your account settings."
+        : `Sign in to the ${name} website and open your account settings.`;
+  const steps = [
+    signIn,
+    'Look for Subscription, Membership, Plan or Billing, and choose Cancel.',
+    "If you subscribed through your phone's app store, cancel it in the subscriptions settings of that store instead.",
+  ];
+  if (!options.trial) {
+    steps.push(
+      'If neither works, ask your bank to stop the payment. Give them the merchant name exactly as it appears on your statement.',
+    );
+  }
+  steps.push('Keep the confirmation email or a screenshot.');
   return {
-    merchant: serviceName,
+    merchant: name,
     cancelUrl: null,
     generic: true,
-    steps: [
-      `Sign in to ${name}'s website and open your account settings.`,
-      'Look for Subscription, Membership, Plan or Billing, and choose Cancel.',
-      "If you subscribed through your phone's app store, cancel it in the subscriptions settings of that store instead.",
-      'If neither works, ask your bank to stop the payment. Give them the merchant name exactly as it appears on your statement.',
-      'Keep the confirmation email or a screenshot.',
-    ],
+    steps,
     friction: [beforeRenewal('Cancel before the next renewal date, or one more charge may go through.')],
   };
 }
 
 /** The recipe for a normalised merchant, or the generic one. */
-export function findRecipe(merchant: string): Recipe {
-  return RECIPES.get(merchant.trim().toLowerCase()) ?? genericRecipe(merchant);
+export function findRecipe(merchant: string, options: GenericRecipeOptions = {}): Recipe {
+  return RECIPES.get(merchant.trim().toLowerCase()) ?? genericRecipe(merchant, options);
 }

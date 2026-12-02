@@ -1,4 +1,4 @@
-﻿# Design — Monster Detector
+# Design — Monster Detector
 
 ## Module layout (`src/detection/`)
 

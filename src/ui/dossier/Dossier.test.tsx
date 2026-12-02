@@ -1,10 +1,12 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { Dossier } from './Dossier.js';
 import { getMonster, monsters, resetHunt, saved, startHunt, tame, zombify } from '../../monsters/monsterStore.js';
 import { closeDossier, dossierView, openDossier, openMonsterId } from '../uiState.js';
 import { doppelganger, ghost, mkCharge, mkTxn, vampire } from '../../test/factories.js';
 import type { RecurringCharge } from '../../detection/types.js';
+import { createTrap } from '../../detection/trap.js';
+import { addTrap } from '../../traps/trapStore.js';
 
 /** Renders the dossier for the open monster, re-rendering as the store changes (as App does). */
 function Host() {
@@ -233,6 +235,29 @@ describe('Interrogation', () => {
     fireEvent.click(screen.getByRole('button', { name: /^No/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Actually, I still use it' }));
     expect(monsters.value[0]?.state).toBe('tamed');
+  });
+
+  it('a Ghost takes back its "No" with "Actually, I know this charge"', () => {
+    open(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    fireEvent.click(screen.getByRole('button', { name: "No, I don't recognise it" }));
+    expect(screen.queryByRole('button', { name: 'Actually, I still use it' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Actually, I know this charge' }));
+    expect(monsters.value[0]?.state).toBe('tamed');
+  });
+
+  it('a Trap takes back its "No" with "Actually, I\'ll keep it"', () => {
+    const today = new Date();
+    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5);
+    const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+    const trap = createTrap({ service: 'Vexa Play', trialEndDate: iso, price: 999, currency: 'USD', interval: 'monthly' });
+    startHunt([]);
+    addTrap(trap);
+    openDossier(trap.id);
+    render(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: "No, I won't keep it" }));
+    expect(screen.queryByRole('button', { name: 'Actually, I still use it' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: "Actually, I'll keep it" }));
+    expect(getMonster(trap.id)?.state).toBe('tamed');
   });
 });
 

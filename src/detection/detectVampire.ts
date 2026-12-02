@@ -1,4 +1,4 @@
-﻿/**
+/**
  * detectVampire.ts
  * Detect price creep on a recurring charge in the original currency.
  *

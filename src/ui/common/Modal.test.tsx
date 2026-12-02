@@ -79,6 +79,49 @@ describe('Modal', () => {
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
+  it('Esc still closes it when focus has fallen to <body> (the focused control was removed)', () => {
+    render(<Harness />);
+    openDialog();
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('with two dialogs open, Esc closes only the top one', () => {
+    function Stacked() {
+      const [outer, setOuter] = useState(true);
+      const [inner, setInner] = useState(true);
+      return (
+        <>
+          {outer && (
+            <Modal labelledBy="outer" onClose={() => setOuter(false)}>
+              <h2 id="outer">Outer</h2>
+            </Modal>
+          )}
+          {inner && (
+            <Modal labelledBy="inner" onClose={() => setInner(false)}>
+              <h2 id="inner">Inner</h2>
+            </Modal>
+          )}
+        </>
+      );
+    }
+    render(<Stacked />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Inner' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Outer' })).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a non-dismissible dialog ignores Esc on <body> too', () => {
+    render(<Harness dismissible={false} />);
+    openDialog();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
   it('a click on the backdrop closes it, a click inside does not', () => {
     render(<Harness />);
     const { dialog } = openDialog();

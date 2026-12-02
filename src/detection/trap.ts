@@ -1,4 +1,4 @@
-﻿/**
+/**
  * trap.ts
  * User-entered free-trial reminders.
  *

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * detectAll.test.ts
  * Unit tests for the detectAll orchestrator and the full demo fixture integration test.
  */

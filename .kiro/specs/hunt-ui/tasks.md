@@ -1,4 +1,4 @@
-﻿# Tasks — Hunt UI
+# Tasks — Hunt UI
 
 - [x] Task 1 — Foundations: styles, lint guards, test setup
 - [x] Task 2 — Money and date utilities

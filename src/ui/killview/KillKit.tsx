@@ -39,12 +39,16 @@ export function KillKit({ monster }: { monster: Monster }) {
 
   const last4 = validateLast4(last4Raw);
   const priceRise = priceRiseOf(monster);
+  // A Ghost's recipe follows the name the user typed once it is no longer the raw statement text.
+  const ghostName =
+    monster.types.includes('Ghost') && serviceName.trim() !== monster.name.trim() ? serviceName.trim() : '';
   const plan = useMemo(
     () =>
       buildKitPlan({
         charge: monster.charge,
         siblings: siblingsOf(monster.charge),
         types: monster.types,
+        ...(ghostName !== '' ? { recipeName: ghostName } : {}),
         ...(trap
           ? {
               recipeName: trap.service,
@@ -55,7 +59,7 @@ export function KillKit({ monster }: { monster: Monster }) {
             }
           : {}),
       }),
-    [monster, trap],
+    [monster, trap, ghostName],
   );
 
   const common = {
@@ -186,13 +190,16 @@ export function KillKit({ monster }: { monster: Monster }) {
         text={cancelText}
         filename={`cancellation-letter-${slug}.txt`}
       />
-      <LetterBlock
-        id={`${uid}-dispute-letter`}
-        title="Dispute message"
-        intro="Only for a charge taken after you cancelled. Send it to your bank or card provider."
-        text={disputeText}
-        filename={`dispute-letter-${slug}.txt`}
-      />
+      {/* A trial has no charges yet, so there is nothing to dispute. */}
+      {!trap && (
+        <LetterBlock
+          id={`${uid}-dispute-letter`}
+          title="Dispute message"
+          intro="Only for a charge taken after you cancelled. Send it to your bank or card provider."
+          text={disputeText}
+          filename={`dispute-letter-${slug}.txt`}
+        />
+      )}
     </section>
   );
 }
