@@ -1,0 +1,64 @@
+.odo {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+
+.odo__cell {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+}
+
+.odo__reel {
+  display: flex;
+  flex-direction: column;
+}
+
+.odo__reel > span {
+  height: 1.2em;
+}
+
+/* 11 rows per reel: blank, then 0-9. Each row is 1/11 of the reel. */
+.odo-blank { transform: translateY(0); }
+.odo-d0 { transform: translateY(-9.0909%); }
+.odo-d1 { transform: translateY(-18.1818%); }
+.odo-d2 { transform: translateY(-27.2727%); }
+.odo-d3 { transform: translateY(-36.3636%); }
+.odo-d4 { transform: translateY(-45.4545%); }
+.odo-d5 { transform: translateY(-54.5455%); }
+.odo-d6 { transform: translateY(-63.6364%); }
+.odo-d7 { transform: translateY(-72.7273%); }
+.odo-d8 { transform: translateY(-81.8182%); }
+.odo-d9 { transform: translateY(-90.9091%); }
+
+/* A short coin glint across the amount on every change. */
+.odo__glint {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 230 140 / 0.75), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .odo__reel {
+    transition: transform 600ms var(--ease-out);
+  }
+
+  .odo--late .odo__reel {
+    transition-delay: 800ms;
+  }
+
+  .odo__glint {
+    animation: coin-glint 600ms var(--ease-out) 1 both;
+  }
+
+  .odo--late .odo__glint {
+    animation-delay: 1s;
+  }
+}

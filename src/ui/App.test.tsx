@@ -147,7 +147,9 @@ describe('App flow (jsdom, instant motion)', () => {
       expect(screen.getByTestId('report-saved').textContent).toBe('$540.00');
       expect(screen.getByTestId('report-tamed').textContent).toBe('1');
       expect(screen.getByRole('heading', { name: 'Trophies' })).toBeTruthy();
-      expect(screen.getByText(/Silver · saved \$540\.00 \/ year/)).toBeTruthy();
+      // The trophy wall: a small tombstone per kill with its epitaph.
+      expect(screen.getByText('Crypt Fitness', { selector: '.trophy-stone__name' })).toBeTruthy();
+      expect(screen.getByText(/^fed on \$540\.00 a year, silvered [A-Z][a-z]{2} \d{1,2}$/)).toBeTruthy();
     });
 
     it('Start over forgets the hunt and returns to the landing screen', async () => {

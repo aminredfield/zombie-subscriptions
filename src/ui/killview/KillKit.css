@@ -56,3 +56,129 @@
   color: var(--color-accent);
   font-weight: 700;
 }
+
+/* ---------- Numbered, collapsible steps the user can tick off ---------- */
+.kit__progress {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.kit__checklist {
+  display: grid;
+  gap: var(--space-3);
+  counter-reset: kit-step;
+}
+
+.kit-step {
+  position: relative;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  counter-increment: kit-step;
+}
+
+.kit-step--done {
+  border-color: var(--badge-zombie-fg);
+  background: var(--color-bg-2);
+}
+
+.kit-step__details {
+  min-width: 0;
+}
+
+.kit-step__summary {
+  /* room on the right for the Done checkbox that sits over this row */
+  padding-right: 6rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  cursor: pointer;
+  list-style: none;
+}
+
+.kit-step__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The step number, from the counter, so the heading keeps its own text. */
+.kit-step__summary::before {
+  content: counter(kit-step);
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--lantern);
+  border-radius: 50%;
+  color: var(--lantern);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.kit-step--done .kit-step__summary::before {
+  content: '✓';
+  border-color: var(--badge-zombie-fg);
+  background: var(--badge-zombie-bg);
+  color: var(--badge-zombie-fg);
+}
+
+/* Open/closed chevron after the title. */
+.kit-step__summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: auto;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: rotate(-45deg);
+}
+
+.kit-step__details[open] > .kit-step__summary::after {
+  transform: rotate(45deg);
+}
+
+.kit-step__title {
+  margin: 0;
+}
+
+.kit-step__body {
+  margin-top: var(--space-2);
+}
+
+.kit-step__body > * + * {
+  margin-top: var(--space-2);
+}
+
+.kit-step__done {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kit-step__done input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-step__summary::after {
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
+}
+.kit__friction h5 {
+  margin: 0 0 var(--space-2);
+}

@@ -1,4 +1,4 @@
-.kill h2:focus {
+.kill h2:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -25,4 +25,60 @@
 
 .kill__stage > * {
   grid-area: 1 / 1;
+}
+
+.kill__stage {
+  position: relative;
+  min-height: 9rem;
+}
+
+/* The main action stays in view while the kit scrolls by. */
+.kill__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  box-shadow: 0 -12px 24px rgb(0 0 0 / 0.45);
+}
+
+.kill__saves {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.kill__saves strong {
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.kill__footer .dialog-actions {
+  margin: 0;
+}
+/* Phone: keep the footer to one slim block with both buttons side by side. */
+@media (max-width: 40rem) {
+  .kill__footer {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .kill__footer .dialog-actions {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .kill__footer .btn {
+    flex: 1 1 auto;
+    padding: var(--space-2);
+    font-size: var(--text-sm);
+  }
 }

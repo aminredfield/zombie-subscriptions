@@ -47,7 +47,7 @@ function DossierBody({ monster }: { monster: Monster }) {
   return (
     <div class="dossier stack">
       <header class="dossier__head">
-        <MonsterArt kind={art} size={72} />
+        <MonsterArt kind={art} size={96} />
         <div class="stack">
           <h2 id="dossier-title" ref={heading} tabIndex={-1} data-autofocus>
             {monster.name}

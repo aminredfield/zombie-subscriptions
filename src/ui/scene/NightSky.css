@@ -1,0 +1,88 @@
+/* The fixed night backdrop. Decorative; the app shell sits above it. */
+.night {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-horizon) 100%);
+}
+
+.night svg {
+  position: absolute;
+  max-width: none;
+}
+
+.night__sky {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.night__moon {
+  top: 0.5rem;
+  right: 3%;
+  width: 9rem;
+  height: 9rem;
+  opacity: 0.9;
+}
+
+@media (max-width: 40rem) {
+  .night__moon {
+    top: 3.25rem;
+    right: -1.5rem;
+    width: 6rem;
+    height: 6rem;
+  }
+}
+
+.night__horizon {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: min(32vh, 16rem);
+}
+
+/* Fog: each layer is twice the viewport wide so a -50% drift loops seamlessly. */
+.night__fog {
+  left: 0;
+  width: 200%;
+  will-change: transform;
+}
+
+.night__fog--3 {
+  bottom: 14vh;
+  height: 18vh;
+  opacity: 0.07;
+}
+
+.night__fog--2 {
+  bottom: 4vh;
+  height: 16vh;
+  opacity: 0.1;
+}
+
+.night__fog--1 {
+  bottom: -2vh;
+  height: 14vh;
+  opacity: 0.12;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .night__fog--3 {
+    animation: fog-drift 140s linear infinite;
+  }
+
+  .night__fog--2 {
+    animation: fog-drift 90s linear infinite;
+  }
+
+  .night__fog--1 {
+    animation: fog-drift 60s linear infinite;
+  }
+
+  .night__star--twinkle {
+    animation: twinkle 4s ease-in-out infinite;
+  }
+}

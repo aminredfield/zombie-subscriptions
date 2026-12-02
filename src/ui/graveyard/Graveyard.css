@@ -32,6 +32,45 @@
   gap: var(--space-2);
 }
 
+/* Phone: one row, at most 56 px tall. The label sits over the amount. */
+.hud--phone {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  height: 3.5rem;
+  padding: 0.25rem var(--space-2);
+  border-width: 1px;
+}
+
+.hud--phone .hud__saved {
+  display: grid;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 1.15;
+}
+
+.hud--phone .hud__label {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.hud--phone .hud__actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.hud--phone .btn {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* During the kill moment the counter shows above the dialog backdrop; it never takes clicks then. */
+.hud--spotlight {
+  z-index: 60;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--lantern-glow), 0 0 28px var(--lantern-glow);
+}
+
 .skipped {
   font-size: var(--text-sm);
 }
@@ -48,48 +87,118 @@
   display: none;
 }
 
+/* ---------- Grave rows: stones standing on earth and grass ---------- */
 .grave-field {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5) var(--space-4);
 }
 
-.grave-field > li {
+.grave-plot {
+  position: relative;
   display: flex;
   min-width: 0;
+  padding-bottom: 1.5rem;
 }
 
+/* A strip of earth with grass under each stone; widened by half the gap so a row joins up. */
+.grave-plot::after {
+  content: '';
+  position: absolute;
+  right: calc(-0.5 * var(--space-4));
+  bottom: 0;
+  left: calc(-0.5 * var(--space-4));
+  height: 2rem;
+  border-radius: 50% 50% 6px 6px / 0.9rem 0.9rem 6px 6px;
+  background:
+    /* grass blades along the top edge */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M2 10 L4 2 L6 10 M9 10 L12 0 L14 10 M17 10 L19 4 L21 10' fill='%234a8f4c'/%3E%3C/svg%3E")
+      0 0 / 24px 10px repeat-x,
+    linear-gradient(180deg, transparent 0 0.45rem, #3b7a3d 0.45rem 0.7rem, #2a1f17 0.7rem, var(--earth) 100%);
+  pointer-events: none;
+}
+
+/* Cracks differ from stone to stone. */
+.grave-plot:nth-child(3n + 2) .grave__crack {
+  right: auto;
+  left: 12%;
+  transform: scaleX(-1);
+}
+
+.grave-plot:nth-child(3n) .grave__crack {
+  top: auto;
+  bottom: 2.5rem;
+  right: 10%;
+  height: 2.4rem;
+  transform: rotate(18deg);
+}
+
+.grave-plot:nth-child(4n + 1) .grave__crack {
+  top: 2.6rem;
+}
 .grave-slot {
   align-items: flex-end;
   justify-content: center;
-  min-height: 12rem;
+  min-height: 14rem;
 }
 
-/* A tombstone */
+/* ---------- A tombstone ---------- */
 .grave {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   align-content: start;
   gap: var(--space-1);
   width: 100%;
-  padding: var(--space-4) var(--space-3) var(--space-3);
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--radius-tomb);
-  background: var(--color-surface);
+  margin-bottom: -0.35rem;
+  padding: var(--space-5) var(--space-3) var(--space-4);
+  border: 2px solid var(--stone-edge);
+  border-radius: 50% 50% 8px 8px / 3.5rem 3.5rem 8px 8px;
+  /* stone: a moonlit edge, a speckled grain, and a darker foot */
+  background:
+    radial-gradient(ellipse at 30% 0%, rgb(255 255 255 / 0.08), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.82 0 0 0 0 0.9 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--stone-1) 0%, var(--stone-2) 85%, #1b2030 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.06),
+    inset 0 -10px 18px rgb(0 0 0 / 0.35);
   color: var(--color-text);
   text-align: center;
+  transform-origin: 50% 100%;
 }
 
-.grave:hover {
+.grave:hover,
+.grave:focus-visible {
   border-color: var(--color-text);
-  background: var(--color-surface-2);
+  transform: rotate(-1.5deg);
+}
+
+.grave:hover .eye-glow,
+.grave:focus-visible .eye-glow {
+  opacity: 1;
+}
+
+/* A crack or two in the stone. */
+.grave__crack {
+  position: absolute;
+  top: 1.6rem;
+  right: 14%;
+  width: 2.2rem;
+  height: 3.2rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 32'%3E%3Cpath d='M18 0 L12 8 L15 12 L8 20 L10 24 L4 32' fill='none' stroke='%23090b12' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M12 8 L6 10' fill='none' stroke='%23090b12' stroke-width='1.1'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 .grave__art {
+  position: relative;
   margin-bottom: var(--space-1);
 }
 
 .grave__name {
+  position: relative;
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 700;
@@ -129,6 +238,66 @@
   color: var(--color-text-muted);
 }
 
+/* Sleeping regular subscriptions: smaller and desaturated (art and badges only, so text keeps its contrast). */
+.grave-field--sleeping {
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+}
+
+.grave--sleeping {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.grave--sleeping .grave__name {
+  font-size: var(--text-md);
+}
+
+.grave--sleeping .grave__art,
+.grave--sleeping .grave__badges {
+  filter: grayscale(0.85);
+  opacity: 0.85;
+}
+
+.pen--sleeping > h3 {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Rising out of the soil ---------- */
+.dirt {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dirt__bit {
+  position: absolute;
+  width: 6px;
+  height: 5px;
+  border-radius: 2px;
+  background: #4a3826;
+  opacity: 0;
+}
+
+.dirt__bit:nth-child(1) { --dx: -46px; --dy: -34px; }
+.dirt__bit:nth-child(2) { --dx: -24px; --dy: -52px; }
+.dirt__bit:nth-child(3) { --dx: -6px; --dy: -40px; }
+.dirt__bit:nth-child(4) { --dx: 16px; --dy: -56px; }
+.dirt__bit:nth-child(5) { --dx: 34px; --dy: -36px; }
+.dirt__bit:nth-child(6) { --dx: 52px; --dy: -24px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grave {
+    transition:
+      transform 200ms var(--ease-out),
+      border-color 200ms linear;
+  }
+
+  .anim-rise .dirt__bit {
+    animation: dirt-burst 0.6s var(--ease-out) 0.1s both;
+  }
+}
 .pen {
   display: grid;
   gap: var(--space-3);

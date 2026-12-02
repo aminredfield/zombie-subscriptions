@@ -1,8 +1,16 @@
-/* Night graveyard backdrop and page layout. Text always sits on solid surfaces. */
+/* Page layout. The night backdrop (scene/NightSky) is fixed behind; text always sits on solid surfaces or large display type. */
 body {
-  background:
-    radial-gradient(circle at 88% 6%, rgb(255 244 200 / 0.1), transparent 24%),
-    linear-gradient(180deg, #0a0c13 0%, #0d1220 70%, #0f1a1c 100%);
+  background: var(--sky-top);
+}
+
+/*
+ * Positioned without a z-index: they paint above the fixed sky (z-index 0) by
+ * document order, and do not form a stacking context, so the HUD can rise above
+ * the dialog backdrop during the kill moment.
+ */
+.site-header,
+.screen {
+  position: relative;
 }
 
 .site-header {
@@ -14,6 +22,9 @@ body {
   color: var(--color-accent);
   font-size: var(--text-xl);
   letter-spacing: 0.02em;
+  text-shadow:
+    0 0 12px rgb(139 224 78 / 0.35),
+    0 0 32px rgb(139 224 78 / 0.18);
 }
 
 .site-header--hero {
@@ -30,6 +41,6 @@ body {
   padding: var(--space-5) var(--space-4) var(--space-7);
 }
 
-.screen h2:focus {
+.screen h2:focus:not(:focus-visible) {
   outline: none;
 }

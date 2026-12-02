@@ -3,36 +3,102 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
-  max-width: 40rem;
+  max-width: 60rem;
   margin: 0 auto;
   text-align: center;
 }
 
-.walk h2:focus {
+.walk h2:focus:not(:focus-visible) {
   outline: none;
 }
 
+.walk__count {
+  min-width: 9rem;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--lantern);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A full-width strip of night ground. */
 .walk__track {
   position: relative;
   width: 100%;
-  height: 9.5rem;
+  height: 10rem;
   overflow: hidden;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg-2);
+  background: linear-gradient(180deg, #0b1020 0%, #111827 70%, #141a24 100%);
+}
+
+.walk__ground {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1.25rem;
+  background:
+    linear-gradient(180deg, var(--grass) 0 0.3rem, var(--earth) 0.3rem 100%);
 }
 
 .walk__graves {
   position: absolute;
-  inset: auto 0 0 0;
+  inset: auto 0 1rem 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  padding-bottom: 0.25rem;
+}
+
+.walk__grave {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  opacity: 0.55;
+}
+
+.walk__grave--lit {
+  opacity: 1;
+}
+
+/* The lantern's light on a grave: fades in when the hound passes and stays faint. */
+.walk__glow {
+  position: absolute;
+  bottom: -0.5rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-left: -2.25rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 210 74 / 0.35), transparent 65%);
+  opacity: 0;
+}
+
+.walk__grave--lit .walk__glow {
+  opacity: 0.6;
+}
+
+/* The lane is the track's full width; translating it by 100% minus the hound moves the hound edge to edge. */
+.walk__lane {
+  position: absolute;
+  inset: auto 0 0.9rem 0;
+  pointer-events: none;
 }
 
 .walk__hound {
-  position: absolute;
-  bottom: 0.4rem;
-  left: calc(50% - 56px);
-  width: 112px;
+  width: 7rem;
+}
+
+/* Reduced motion: a still illustration, the hound in the middle of the strip. */
+.walk__lane:not(.anim-walk) .walk__hound {
+  margin: 0 auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .walk__grave,
+  .walk__glow {
+    transition: opacity 400ms var(--ease-out);
+  }
 }

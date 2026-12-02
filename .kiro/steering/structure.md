@@ -59,9 +59,10 @@ zombie-subscriptions/
 │   │   ├── App.tsx             # root; routes by phase; the only <h1>
 │   │   ├── uiState.ts          # which dialog is open (dossier, kill view, privacy, add trap)
 │   │   │
-│   │   ├── common/             # Modal (focus trap), motion (reduced-motion signal), TypeBadge, download
+│   │   ├── common/             # Modal (focus trap), motion (reduced-motion signal, useSkip), viewport (isPhone), TypeBadge, download
 │   │   ├── traps/              # AddTrapDialog (manual entry or pasted signup email)
-│   │   ├── art/                # hand-made inline SVG: hound, graves, monsters, weapons, trophy
+│   │   ├── scene/              # NightSky (fixed sky, moon, fog, horizon), HeroScene (landing hill)
+│   │   ├── art/                # hand-made inline SVG: hound, graves, monsters (idle loops, eye glow), weapons, candle, trophy
 │   │   ├── parserDialogs/      # column mapping, date format and sign questions
 │   │   │
 │   │   ├── landing/
@@ -72,8 +73,11 @@ zombie-subscriptions/
 │   │   │   └── Landing.css
 │   │   │
 │   │   ├── graveyard/
-│   │   │   ├── Graveyard.tsx   # graves rise one by one; Tamed and Laid to rest pens
-│   │   │   ├── Hud.tsx         # Saved per year (aria-live), Undo, End the hunt
+│   │   │   ├── Graveyard.tsx   # graves rise (skippable); monsters, Sleeping, Tamed and Laid to rest
+│   │   │   ├── graveOrder.ts   # pure: monsters by annual cost, then sleeping regular subscriptions
+│   │   │   ├── Hud.tsx         # Saved per year (aria-live), Undo, End the hunt; phone: one row + More
+│   │   │   ├── Odometer.tsx    # rolling digits for the HUD counter (visual only)
+│   │   │   ├── MoreMenu.tsx    # menu button (keyboard, focus management)
 │   │   │   ├── SkippedRows.tsx # "N rows skipped" with line numbers and reasons
 │   │   │   ├── HoundAnimation.tsx   # parsing progress; respects prefers-reduced-motion
 │   │   │   ├── GraveRow.tsx    # single grave + rising monster
@@ -87,7 +91,10 @@ zombie-subscriptions/
 │   │   │   └── Dossier.css
 │   │   │
 │   │   ├── killview/
-│   │   │   ├── KillView.tsx    # weapon, kill-kit slot, "I cancelled it", dust
+│   │   │   ├── KillView.tsx    # weapon, kill-kit slot, sticky "I cancelled it" footer, dust
+│   │   │   ├── KillMoment.tsx  # strike, crumble, coins to the HUD (skippable, at most 1.6 s)
+│   │   │   ├── killMomentState.ts  # signal: kill moment playing (HUD spotlight, late roll)
+│   │   │   ├── KitStep.tsx     # numbered, collapsible kit step with a Done tick
 │   │   │   ├── KillKitSlot.tsx # the slot; renders KillKit
 │   │   │   ├── KillKit.tsx     # recipe, notes, .ics, letter fields
 │   │   │   ├── LetterBlock.tsx # read-only letter, Copy ("Copied"), Download .txt
@@ -95,13 +102,15 @@ zombie-subscriptions/
 │   │   │   └── KillView.css
 │   │   │
 │   │   └── report/
-│   │       ├── Report.tsx      # end-of-hunt summary + download
+│   │       ├── Report.tsx      # end-of-hunt summary, counting total, trophy wall + download
+│   │       ├── epitaph.ts      # "drank $119.88 a year, staked Dec 2"
+│   │       ├── useCountUp.ts   # count-up progress (instant with reduced motion)
 │   │       └── Report.css
 │   │
 │   ├── styles/
 │   │   ├── tokens.css          # colour, spacing, typography custom properties
 │   │   ├── reset.css
-│   │   └── animations.css      # keyframes; guarded by prefers-reduced-motion
+│   │   └── animations.css      # shared keyframes; guarded by prefers-reduced-motion (see design.md)
 │   │
 │   ├── fixtures/
 │   │   ├── SYNTHETIC.md        # notice: all data here is fictional

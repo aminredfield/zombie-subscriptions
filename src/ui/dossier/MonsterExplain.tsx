@@ -35,7 +35,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {vampire && (
         <section class="explain__block" aria-labelledby="explain-vampire">
           <h3 id="explain-vampire">
-            <MonsterArt kind="Vampire" size={28} /> Vampire
+            <MonsterArt kind="Vampire" size={28} still /> Vampire
           </h3>
           <p>
             It crept up from <strong>{formatMoney(vampire.from, vampire.currency)}</strong> to{' '}
@@ -50,7 +50,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {doppelganger && (
         <section class="explain__block" aria-labelledby="explain-doppelganger">
           <h3 id="explain-doppelganger">
-            <MonsterArt kind="Doppelganger" size={28} /> Doppelganger
+            <MonsterArt kind="Doppelganger" size={28} still /> Doppelganger
           </h3>
           {siblings.length > 0 && (
             <>
@@ -78,7 +78,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {hasGhost && (
         <section class="explain__block" aria-labelledby="explain-ghost">
           <h3 id="explain-ghost">
-            <MonsterArt kind="Ghost" size={28} /> Ghost
+            <MonsterArt kind="Ghost" size={28} still /> Ghost
           </h3>
           <p>
             <strong>{GHOST_TEXT}</strong> The statement does not say who is being paid. This is how it
@@ -98,7 +98,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {trap && (
         <section class="explain__block" aria-labelledby="explain-trap">
           <h3 id="explain-trap">
-            <MonsterArt kind="Trap" size={28} /> Trap
+            <MonsterArt kind="Trap" size={28} still /> Trap
           </h3>
           <p>
             A free trial that is about to turn into a paid plan. You told us about it: a statement cannot show a
@@ -109,7 +109,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {(state === 'zombie' || state === 'killed') && !trap && (
         <section class="explain__block" aria-labelledby="explain-zombie">
           <h3 id="explain-zombie">
-            <MonsterArt kind="Zombie" size={28} /> Zombie
+            <MonsterArt kind="Zombie" size={28} still /> Zombie
           </h3>
           <p>You said you don't use it, so it is a Zombie: it keeps feeding on your card until it is cancelled.</p>
         </section>
@@ -118,7 +118,7 @@ export function MonsterExplain({ monster }: { monster: Monster }) {
       {!hasData && state !== 'zombie' && state !== 'killed' && (
         <section class="explain__block" aria-labelledby="explain-dormant">
           <h3 id="explain-dormant">
-            <MonsterArt kind="Dormant" size={28} /> Dormant
+            <MonsterArt kind="Dormant" size={28} still /> Dormant
           </h3>
           <p>
             It is asleep. Nothing in the statement marks it as a Vampire, Doppelganger or Ghost, and a statement

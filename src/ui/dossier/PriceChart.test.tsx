@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('PriceChart', () => {
   it('draws at the width of its container, in real pixels, with readable labels', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 327 } as DOMRect);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(327);
     const { container } = render(<PriceChart points={points} currency="USD" />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('width')).toBe('327');

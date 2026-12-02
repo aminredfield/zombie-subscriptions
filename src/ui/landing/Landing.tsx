@@ -1,12 +1,22 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { beginSession } from '../../monsters/parseSession.js';
-import { GraveArt } from '../art/GraveArt.js';
-import { HoundArt } from '../art/HoundArt.js';
+import { HeroScene } from '../scene/HeroScene.js';
 import { privacyOpen } from '../uiState.js';
 import { MESSAGES, readStatementFile } from './fileIntake.js';
 import { loadDemoStatement } from './demo.js';
 import './Landing.css';
+
+/** A small padlock for the privacy pill. Decorative: the pill's text names it. */
+function LockIcon() {
+  return (
+    <svg class="lock-pill__icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M5 8 V5.5 a4 4 0 0 1 8 0 V8" stroke="currentColor" stroke-width="2" fill="none" />
+      <rect x="3" y="8" width="12" height="9" rx="2" fill="currentColor" />
+      <circle cx="9" cy="12.5" r="1.5" fill="#0a0c13" />
+    </svg>
+  );
+}
 
 export function Landing() {
   const [error, setError] = useState('');
@@ -55,10 +65,8 @@ export function Landing() {
         Drop in a card statement and hunt the charges that keep coming back.
       </p>
 
-      <div class="landing__hero" aria-hidden="true">
-        <GraveArt size={40} />
-        <HoundArt size={120} />
-        <GraveArt size={40} />
+      <div class="landing__hero">
+        <HeroScene />
       </div>
 
       <button
@@ -100,10 +108,11 @@ export function Landing() {
       )}
 
       <p class="landing__privacy">
-        <button type="button" class="link-button" onClick={() => (privacyOpen.value = true)}>
-          Nothing leaves your browser
+        <button type="button" class="lock-pill" onClick={() => (privacyOpen.value = true)}>
+          <LockIcon />
+          <span>Nothing leaves your browser</span>
         </button>
-        . Your statement is read in this tab and never stored.
+        <span>Your statement is read in this tab and never stored.</span>
       </p>
     </section>
   );

@@ -1,4 +1,4 @@
-.trap-form h2:focus {
+.trap-form h2:focus:not(:focus-visible) {
   outline: none;
 }
 .trap-form__email {

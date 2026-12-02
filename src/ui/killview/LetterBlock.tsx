@@ -9,6 +9,8 @@ export interface LetterBlockProps {
   intro: string;
   text: string;
   filename: string;
+  /** Leave out the section and heading (the caller shows them). */
+  bare?: boolean;
 }
 
 /** How long "Copied" stays on screen, in milliseconds. */
@@ -18,7 +20,7 @@ const COPIED_MS = 4000;
  * A plain-text letter the user can read, copy or download. The text is in a
  * read-only textarea so it can be focused, scrolled and selected by keyboard.
  */
-export function LetterBlock({ id, title, intro, text, filename }: LetterBlockProps) {
+export function LetterBlock({ id, title, intro, text, filename, bare = false }: LetterBlockProps) {
   const [message, setMessage] = useState('');
   const timer = useRef<number | undefined>(undefined);
 
@@ -40,9 +42,8 @@ export function LetterBlock({ id, title, intro, text, filename }: LetterBlockPro
     }
   }
 
-  return (
-    <section class="letter stack" aria-labelledby={`${id}-title`}>
-      <h4 id={`${id}-title`}>{title}</h4>
+  const content = (
+    <>
       <p class="muted">{intro}</p>
       <textarea class="field letter__text" readOnly rows={12} value={text} aria-labelledby={`${id}-title`} />
       <div class="dialog-actions">
@@ -56,6 +57,14 @@ export function LetterBlock({ id, title, intro, text, filename }: LetterBlockPro
       <p class="letter__status" role="status">
         {message}
       </p>
+    </>
+  );
+  // Bare: the surrounding kit step already shows the heading (with id `${id}-title`).
+  if (bare) return <div class="letter stack">{content}</div>;
+  return (
+    <section class="letter stack" aria-labelledby={`${id}-title`}>
+      <h4 id={`${id}-title`}>{title}</h4>
+      {content}
     </section>
   );
 }

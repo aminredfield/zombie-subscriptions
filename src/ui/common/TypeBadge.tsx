@@ -19,7 +19,7 @@ export function TypeBadge({ kind }: { kind: BadgeKind }) {
   const art: ArtKind = kind === 'Tamed' ? 'Dormant' : kind;
   return (
     <span class={`badge badge--${kind.toLowerCase()}`}>
-      <MonsterArt kind={art} size={20} />
+      <MonsterArt kind={art} size={20} still />
       <span>{LABEL[kind]}</span>
     </span>
   );

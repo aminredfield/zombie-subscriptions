@@ -24,20 +24,20 @@ function billedOn(monster: Monster): string {
  * One grave: a tombstone button that opens the dossier. Its accessible name is its own visible
  * text (name, amount, annual cost, badges), so the label always matches what is on screen.
  */
-export function GraveRow({ monster }: { monster: Monster }) {
+export function GraveRow({ monster, sleeping = false }: { monster: Monster; sleeping?: boolean }) {
   const { charge, state, types, trap } = monster;
   const art: ArtKind = state === 'killed' ? 'Dust' : (primaryType(types) ?? 'Dormant');
   const annual = formatMoney(charge.annualCost, charge.currency);
-  const rising = state === 'dormant' || state === 'zombie';
 
   return (
     <button
       type="button"
       id={`grave-${monster.id}`}
-      class={`grave grave--${state}${rising ? ' anim-rise' : ''}`}
+      class={`grave grave--${state}${sleeping ? ' grave--sleeping' : ''}`}
       onClick={() => openDossier(monster.id)}
     >
-      <MonsterArt kind={art} size={72} class="grave__art" />
+      <span class="grave__crack" aria-hidden="true" />
+      <MonsterArt kind={art} size={sleeping ? 64 : 96} class="grave__art" />
       <span class="grave__name">{monster.name}</span>{' '}
       <span class="grave__billing">
         {trap ? formatCountdown(daysUntil(trap.trialEndDate, new Date())) : billedOn(monster)}

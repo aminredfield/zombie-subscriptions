@@ -10,12 +10,29 @@ import { buildTrapIcs, icsFilename } from '../../traps/exportIcs.js';
 import { formatMoney } from '../../utils/currency.js';
 import { slugify } from '../../utils/slug.js';
 import { downloadText } from '../common/download.js';
+import type { ComponentChildren } from 'preact';
+import { KitStep } from './KitStep.js';
 import { LetterBlock } from './LetterBlock.js';
 import './KillKit.css';
 
 function siblingsOf(charge: RecurringCharge): RecurringCharge[] {
   const ids = charge.monsters.find((m) => m.type === 'Doppelganger')?.doppelgangerIds ?? [];
   return ids.map((id) => charges.value.find((c) => c.id === id)).filter((c): c is RecurringCharge => c !== undefined);
+}
+
+interface Step {
+  key: string;
+  headingId: string;
+  title: string;
+  body: ComponentChildren;
+}
+
+/** A copy of `set` with `key` added or removed. */
+export function toggled(set: ReadonlySet<string>, key: string, on: boolean): ReadonlySet<string> {
+  const next = new Set(set);
+  if (on) next.add(key);
+  else next.delete(key);
+  return next;
 }
 
 function priceRiseOf(monster: Monster): PriceRise | undefined {
@@ -36,6 +53,8 @@ export function KillKit({ monster }: { monster: Monster }) {
   const [serviceName, setServiceName] = useState(monster.name);
   const [userName, setUserName] = useState('');
   const [last4Raw, setLast4Raw] = useState('');
+  /** Steps the user ticked off. In memory only, like everything else. */
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
 
   const last4 = validateLast4(last4Raw);
   const priceRise = priceRiseOf(monster);
@@ -76,23 +95,27 @@ export function KillKit({ monster }: { monster: Monster }) {
   const slug = slugify(serviceName);
   const { recipe } = plan;
 
-  return (
-    <section class="kit stack" aria-labelledby={`${uid}-title`} data-slot="kill-kit" data-monster={monster.id}>
-      <h3 id={`${uid}-title`}>Kill kit</h3>
-
-      {plan.findOut && (
-        <section class="kit__block" aria-labelledby={`${uid}-findout`}>
-          <h4 id={`${uid}-findout`}>{plan.findOut.heading}</h4>
-          <ol class="kit__steps">
-            {plan.findOut.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <section class="kit__block" aria-labelledby={`${uid}-cancel`}>
-        <h4 id={`${uid}-cancel`}>{recipe.generic ? 'How to cancel (general steps)' : 'How to cancel'}</h4>
+  const steps: Step[] = [];
+  if (plan.findOut) {
+    steps.push({
+      key: 'findout',
+      headingId: `${uid}-findout`,
+      title: plan.findOut.heading,
+      body: (
+        <ol class="kit__steps">
+          {plan.findOut.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      ),
+    });
+  }
+  steps.push({
+    key: 'cancel',
+    headingId: `${uid}-cancel`,
+    title: recipe.generic ? 'How to cancel (general steps)' : 'How to cancel',
+    body: (
+      <>
         {recipe.generic && (
           <p class="muted">We have no step-by-step recipe for this service, so these steps work for most.</p>
         )}
@@ -119,14 +142,16 @@ export function KillKit({ monster }: { monster: Monster }) {
             </ul>
           </div>
         )}
-      </section>
-
-      {plan.killNote && <p class="kit__note">{plan.killNote}</p>}
-      {plan.priceRiseNote && <p class="kit__note">{plan.priceRiseNote}</p>}
-
-      {trap && (
-        <section class="kit__block" aria-labelledby={`${uid}-ics`}>
-          <h4 id={`${uid}-ics`}>Reminder</h4>
+      </>
+    ),
+  });
+  if (trap) {
+    steps.push({
+      key: 'ics',
+      headingId: `${uid}-ics`,
+      title: 'Reminder',
+      body: (
+        <>
           <p class="muted">A calendar file that reminds you 2 days before the trial ends. It stays on your device.</p>
           <button
             type="button"
@@ -135,11 +160,16 @@ export function KillKit({ monster }: { monster: Monster }) {
           >
             Download calendar reminder (.ics)
           </button>
-        </section>
-      )}
-
-      <section class="kit__block stack" aria-labelledby={`${uid}-fill`}>
-        <h4 id={`${uid}-fill`}>Fill in the letters</h4>
+        </>
+      ),
+    });
+  }
+  steps.push({
+    key: 'fill',
+    headingId: `${uid}-fill`,
+    title: 'Fill in the letters',
+    body: (
+      <div class="stack">
         <p class="muted">All optional. What you type stays in this tab and is only used to write the letters below.</p>
         <div class="mapping__row">
           <label for={`${uid}-service`}>Service name</label>
@@ -181,25 +211,66 @@ export function KillKit({ monster }: { monster: Monster }) {
             {last4.ok ? '' : last4.message}
           </p>
         </div>
-      </section>
-
+      </div>
+    ),
+  });
+  steps.push({
+    key: 'letter',
+    headingId: `${uid}-cancel-letter-title`,
+    title: 'Cancellation letter',
+    body: (
       <LetterBlock
+        bare
         id={`${uid}-cancel-letter`}
         title="Cancellation letter"
         intro="Send it to the service. Fill the [placeholders] before you do."
         text={cancelText}
         filename={`cancellation-letter-${slug}.txt`}
       />
-      {/* A trial has no charges yet, so there is nothing to dispute. */}
-      {!trap && (
+    ),
+  });
+  // A trial has no charges yet, so there is nothing to dispute.
+  if (!trap) {
+    steps.push({
+      key: 'dispute',
+      headingId: `${uid}-dispute-letter-title`,
+      title: 'Dispute message',
+      body: (
         <LetterBlock
+          bare
           id={`${uid}-dispute-letter`}
           title="Dispute message"
           intro="Only for a charge taken after you cancelled. Send it to your bank or card provider."
           text={disputeText}
           filename={`dispute-letter-${slug}.txt`}
         />
-      )}
-    </section>
+      ),
+    });
+  }
+  const doneCount = steps.filter((s) => done.has(s.key)).length;
+
+  return (
+    <section class="kit stack" aria-labelledby={`${uid}-title`} data-slot="kill-kit" data-monster={monster.id}>
+      <h3 id={`${uid}-title`}>Kill kit</h3>
+
+      {plan.killNote && <p class="kit__note">{plan.killNote}</p>}
+      {plan.priceRiseNote && <p class="kit__note">{plan.priceRiseNote}</p>}
+
+      <p class="kit__progress" role="status">
+        {doneCount} of {steps.length} steps done
+      </p>
+      <ol class="kit__checklist">
+        {steps.map((step) => (
+          <KitStep
+            key={step.key}
+            headingId={step.headingId}
+            title={step.title}
+            done={done.has(step.key)}
+            onDoneChange={(value) => setDone(toggled(done, step.key, value))}
+          >
+            {step.body}
+          </KitStep>
+        ))}
+      </ol>    </section>
   );
 }

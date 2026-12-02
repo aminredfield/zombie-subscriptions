@@ -37,6 +37,25 @@
   --badge-tamed-fg: #9be7ff;
   --badge-tamed-bg: #12303a;
 
+  /* Night scene (backdrop only: no text sits on these without a surface) */
+  --sky-top: #05070d;
+  --sky-mid: #0d1424;
+  --sky-horizon: #17222b;
+  --moon: #f4efd9;
+  --moon-glow: rgb(244 239 217 / 0.18);
+  --lantern: #ffd24a;
+  --lantern-glow: rgb(255 210 74 / 0.35);
+  /* Stone, earth and grass */
+  --stone-1: #2a3146;
+  --stone-2: #222839;
+  --stone-edge: #7a85a8;
+  --earth: #1a1410;
+  --grass: #1f3a22;
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-ui: 180ms;
+  --dur-enter: 450ms;
   /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;

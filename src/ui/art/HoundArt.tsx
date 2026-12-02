@@ -4,10 +4,18 @@ import { a11y, type ArtProps } from './svg.js';
  * The lantern hound. The lantern glow carries the `lantern-glow` class so
  * animations.css can flicker it; with reduced motion it simply stays lit.
  */
-export function HoundArt({ size = 112, title, class: className }: ArtProps) {
+export interface HoundArtProps extends ArtProps {
+  /** Position when the hound is nested inside another SVG scene. */
+  x?: number;
+  y?: number;
+}
+
+export function HoundArt({ size = 112, title, class: className, x, y }: HoundArtProps) {
   return (
     <svg
       class={className}
+      x={x}
+      y={y}
       width={size}
       height={Math.round(size * (80 / 112))}
       viewBox="0 0 112 80"

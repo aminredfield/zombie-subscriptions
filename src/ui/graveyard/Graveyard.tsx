@@ -1,22 +1,50 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { Monster } from '../../monsters/Monster.js';
 import { monsters } from '../../monsters/monsterStore.js';
 import { MonsterArt } from '../art/MonsterArt.js';
 import { MoundArt } from '../art/GraveArt.js';
-import { reducedMotion } from '../common/motion.js';
+import { reducedMotion, useSkip } from '../common/motion.js';
 import { useFocusOnMount } from '../common/useFocusOnMount.js';
 import { startOver, trapDialogOpen } from '../uiState.js';
 import { GraveRow } from './GraveRow.js';
+import { orderGraves } from './graveOrder.js';
 import { Hud } from './Hud.js';
 import { SkippedRows } from './SkippedRows.js';
 import './Graveyard.css';
 
 /** Pause between graves rising, in milliseconds. */
 const REVEAL_MS = 140;
+const DIRT_PARTICLES = 6;
+
+/** A grave in its plot: the stone rises out of the soil, throwing a little dirt. */
+function Plot({ monster, rising, sleeping = false }: { monster: Monster; rising: boolean; sleeping?: boolean }) {
+  return (
+    <li class={`grave-plot${rising ? ' anim-rise' : ''}${sleeping ? ' grave-plot--sleeping' : ''}`}>
+      <GraveRow monster={monster} sleeping={sleeping} />
+      {rising && (
+        <span class="dirt" aria-hidden="true">
+          {Array.from({ length: DIRT_PARTICLES }, (_, i) => (
+            <span key={i} class="dirt__bit" />
+          ))}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function Mound() {
+  return (
+    <li class="grave-plot grave-slot" aria-hidden="true">
+      <MoundArt size={96} />
+    </li>
+  );
+}
 
 /**
  * Every recurring charge rises from its own grave, one after another (all at
- * once with reduced motion). Tamed monsters wait in their own pen; killed ones
- * are laid to rest.
+ * once with reduced motion, or as soon as the user clicks or presses a key).
+ * Graves with a monster come first, then the sleeping regular subscriptions.
+ * Tamed monsters wait in their own pen; killed ones are laid to rest.
  */
 export function Graveyard() {
   const all = monsters.value;
@@ -35,11 +63,12 @@ export function Graveyard() {
     return () => window.clearTimeout(timer);
   }, [reduced, revealed, total]);
 
-  const risen = all.slice(0, revealed);
-  const hunting = risen.filter((m) => m.state === 'dormant' || m.state === 'zombie');
-  const tamed = risen.filter((m) => m.state === 'tamed');
-  const laidToRest = risen.filter((m) => m.state === 'killed');
-  const mounds = Math.max(0, total - revealed);
+  const revealing = !reduced && revealed < total;
+  useSkip(revealing, () => setRevealed(total));
+
+  const { hunting, sleeping, tamed, laidToRest } = orderGraves(all);
+  // Graves rise in screen order: monsters first, then the sleeping ones.
+  const shown = revealed;
 
   return (
     <section class="graveyard" aria-labelledby="graveyard-title">
@@ -54,14 +83,13 @@ export function Graveyard() {
         </button>
         <p class="muted trap-hint">Found a free trial that is about to turn into a paid plan? Add it by hand.</p>
       </div>
-
       {total === 0 ? (
         <div class="empty stack">
           <MonsterArt kind="Dormant" size={96} />
           <h3>No recurring charges found</h3>
           <p>
-            We look for charges from the same merchant that repeat every week, month or year, at least
-            twice. Try a statement that covers more months.
+            We look for charges from the same merchant that repeat every week, month or year, at least twice. Try
+            a statement that covers more months.
           </p>
           <button type="button" class="btn btn--primary" onClick={startOver}>
             Hunt another statement
@@ -70,48 +98,48 @@ export function Graveyard() {
       ) : (
         <>
           <p class="muted">
-            {total === 1 ? '1 recurring charge' : `${total} recurring charges`} found. Open a grave to
-            see its dossier.
+            {total === 1 ? '1 recurring charge' : `${total} recurring charges`} found. Open a grave to see its
+            dossier.
           </p>
           <p class="sr-only" role="status">
             {revealed >= total ? 'All graves have risen.' : ''}
           </p>
-
-          <ul class="grave-field" aria-label="Graves">
-            {hunting.map((m) => (
-              <li key={m.id}>
-                <GraveRow monster={m} />
-              </li>
-            ))}
-            {Array.from({ length: mounds }, (_, i) => (
-              <li key={`mound-${i}`} class="grave-slot" aria-hidden="true">
-                <MoundArt size={96} />
-              </li>
-            ))}
-          </ul>
-
+          {hunting.length > 0 && (
+            <ul class="grave-field" aria-label="Graves">
+              {hunting.map((m, i) => (i < shown ? <Plot key={m.id} monster={m} rising /> : <Mound key={m.id} />))}
+            </ul>
+          )}
+          {sleeping.length > 0 && (
+            <section class="pen pen--sleeping" aria-labelledby="sleeping-title">
+              <h3 id="sleeping-title">Sleeping (regular subscriptions)</h3>
+              <ul class="grave-field grave-field--sleeping">
+                {sleeping.map((m, i) =>
+                  hunting.length + i < shown ? (
+                    <Plot key={m.id} monster={m} rising sleeping />
+                  ) : (
+                    <Mound key={m.id} />
+                  ),
+                )}
+              </ul>
+            </section>
+          )}
           {tamed.length > 0 && (
             <section class="pen" aria-labelledby="pen-title">
               <h3 id="pen-title">Tamed</h3>
               <p class="muted">You still use these. They are never counted as saved.</p>
               <ul class="grave-field">
                 {tamed.map((m) => (
-                  <li key={m.id}>
-                    <GraveRow monster={m} />
-                  </li>
+                  <Plot key={m.id} monster={m} rising={false} />
                 ))}
               </ul>
             </section>
           )}
-
           {laidToRest.length > 0 && (
             <section class="pen" aria-labelledby="rest-title">
               <h3 id="rest-title">Laid to rest</h3>
               <ul class="grave-field">
                 {laidToRest.map((m) => (
-                  <li key={m.id}>
-                    <GraveRow monster={m} />
-                  </li>
+                  <Plot key={m.id} monster={m} rising={false} />
                 ))}
               </ul>
             </section>

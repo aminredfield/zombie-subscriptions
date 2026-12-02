@@ -1,15 +1,28 @@
 .report {
-  max-width: 40rem;
+  max-width: 56rem;
   margin: 0 auto;
 }
 
-.report h2:focus {
+.report h2:focus:not(:focus-visible) {
   outline: none;
+}
+
+.report__banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.report__banner h2 {
+  font-size: var(--text-hero);
+  text-shadow: 0 0 24px var(--lantern-glow);
 }
 
 .report__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
 }
@@ -19,6 +32,7 @@
   border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+  text-align: center;
 }
 
 .report__stat dt {
@@ -32,26 +46,71 @@
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.trophies {
+/* The total: a wide banner across the top of the stats. */
+.report__stat--hero {
+  grid-column: 1 / -1;
+  padding: var(--space-5) var(--space-4);
+  border-color: var(--lantern);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 210 74 / 0.14), transparent 70%),
+    var(--color-surface);
+}
+
+.report__stat--hero dt {
+  font-size: var(--text-md);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.report__stat--hero dd {
+  font-size: clamp(2.25rem, 9vw, 3.75rem);
+  line-height: 1.1;
+}
+
+@media (max-width: 30rem) {
+  .report__stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- The trophy wall: small tombstones with epitaphs ---------- */
+.trophy-wall {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  gap: var(--space-4);
   margin-top: var(--space-3);
 }
 
-.trophy {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+.trophy-stone {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-3) var(--space-4);
+  border: 2px solid var(--stone-edge);
+  border-radius: 50% 50% 8px 8px / 3rem 3rem 8px 8px;
+  background: linear-gradient(180deg, var(--stone-1), var(--stone-2));
+  box-shadow: 0 10px 0 -4px var(--earth), 0 12px 0 -4px var(--grass);
+  text-align: center;
+}
+
+.trophy-stone__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.trophy-stone__epitaph {
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-style: italic;
 }
 
 .report__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-3);
 }

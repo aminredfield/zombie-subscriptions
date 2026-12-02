@@ -13,7 +13,16 @@ export async function startDemo(page: Page): Promise<void> {
 export async function gravesRisen(page: Page): Promise<void> {
   await expect(page.getByText('All graves have risen.')).toBeAttached({ timeout: 15_000 });
   // The last grave is still fading in; wait so measurements (contrast, layout) see the final state.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await animationsSettled(page);
+}
+
+/** Wait until every finite animation has finished. Idle loops (fog, monsters, candle) run forever and are ignored. */
+export async function animationsSettled(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  );
 }
 
 export const savedCounter = (page: Page): Locator => page.getByTestId('saved-counter');

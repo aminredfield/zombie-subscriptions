@@ -7,6 +7,7 @@ import { Landing } from './landing/Landing.js';
 import { PrivacyDialog } from './landing/PrivacyDialog.js';
 import { ParserQuestion } from './parserDialogs/ParserQuestion.js';
 import { Report } from './report/Report.js';
+import { NightSky } from './scene/NightSky.js';
 import { AddTrapDialog } from './traps/AddTrapDialog.js';
 import { openMonsterId, privacyOpen, trapDialogOpen } from './uiState.js';
 import './App.css';
@@ -19,6 +20,7 @@ export function App() {
 
   return (
     <>
+      <NightSky />
       <header class={`site-header${current === 'landing' ? ' site-header--hero' : ''}`}>
         <h1 class="site-title">Zombie Subscriptions</h1>
       </header>

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './guard.js';
-import { grave, gravesRisen, startDemo } from './helpers.js';
+import { animationsSettled, grave, gravesRisen, startDemo } from './helpers.js';
 
 /** Fail on serious or critical WCAG A/AA violations. */
 async function expectNoSeriousViolations(page: Page, where: string): Promise<void> {
@@ -74,7 +74,7 @@ test.describe('accessibility (axe)', () => {
     await expectNoSeriousViolations(page, 'the report');
   });
 
-  test('add-trap dialog (with errors), trap grave, trap kill kit, Ghost and Doppelganger kits', async ({ page }) => {
+  test('add-trap dialog (with errors), trap grave, trap dossier and trap kill kit', async ({ page }) => {
     await startDemo(page);
     await gravesRisen(page);
     await page.getByRole('button', { name: 'Add a trap' }).click();
@@ -93,15 +93,18 @@ test.describe('accessibility (axe)', () => {
     await form.getByLabel('Currency').fill('USD');
     await form.getByRole('button', { name: 'Add' }).click();
     await expect(grave(page, 'Vexa Play')).toBeVisible();
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    await animationsSettled(page);
     await expectNoSeriousViolations(page, 'the graveyard with a trap');
     await grave(page, 'Vexa Play').click();
     await expectNoSeriousViolations(page, 'the trap dossier');
     await page.getByRole('button', { name: /^No/ }).click();
     await page.getByRole('button', { name: /^Kill it with/ }).click();
     await expectNoSeriousViolations(page, 'the trap kill kit');
-    await page.keyboard.press('Escape');
+  });
 
+  test('Ghost kill kit (with a last-4 error) and Doppelganger kill kit', async ({ page }) => {
+    await startDemo(page);
+    await gravesRisen(page);
     await grave(page, 'PMT 009182').click();
     await page.getByRole('button', { name: /^No/ }).click();
     await page.getByRole('button', { name: /^Kill it with/ }).click();

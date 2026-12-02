@@ -1,0 +1,63 @@
+/* Monster art: eye glow (hover and focus on a grave) and an idle loop per type. */
+.monster-art {
+  overflow: visible;
+}
+
+.eye-glow {
+  opacity: 0;
+}
+
+/* Small still icons (badges, headings) never glow. */
+.monster-art--still .eye-glow {
+  display: none;
+}
+
+.monster-art [class^='idle-'] {
+  transform-box: fill-box;
+}
+
+.idle-cape {
+  transform-origin: 50% 0;
+}
+
+.idle-sway {
+  transform-origin: 50% 100%;
+}
+
+.idle-jaw {
+  transform-origin: 0% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eye-glow {
+    transition: opacity 220ms var(--ease-out);
+  }
+
+  .monster-art:not(.monster-art--still) .idle-cape {
+    animation: cape-sway 3.2s ease-in-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-float {
+    animation: ghost-float 3.6s ease-in-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-shimmer {
+    animation: mirror-shimmer 2.8s ease-in-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-sway {
+    animation: zombie-sway 2.6s ease-in-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-jaw {
+    animation: jaw-top 3s ease-in-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-zzz {
+    animation: zzz-float 2.4s ease-out infinite;
+  }
+
+  .monster-art:not(.monster-art--still) .idle-zzz--late {
+    animation-delay: 1.2s;
+  }
+}

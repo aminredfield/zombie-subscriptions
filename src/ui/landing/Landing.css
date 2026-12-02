@@ -13,15 +13,42 @@
 }
 
 .landing__hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--space-4);
-  padding-top: var(--space-2);
+  width: 100%;
+  margin: calc(-1 * var(--space-2)) 0;
 }
 
 .landing__demo {
+  position: relative;
   width: 100%;
+  isolation: isolate;
+}
+
+/* Lantern glow: a soft halo behind the button that brightens on hover and press. */
+.landing__demo::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: calc(var(--radius-md) + 6px);
+  box-shadow:
+    0 0 18px 4px var(--lantern-glow),
+    0 0 42px 10px rgb(255 210 74 / 0.15);
+  opacity: 0.35;
+}
+
+.landing__demo:hover::after,
+.landing__demo:focus-visible::after {
+  opacity: 1;
+}
+
+.landing__demo:active::after {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing__demo::after {
+    transition: opacity 220ms var(--ease-out);
+  }
 }
 
 .landing__or {
@@ -72,8 +99,41 @@
 }
 
 .landing__privacy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+/* The privacy line as a visible lock pill. */
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-accent);
+  border-radius: 999px;
+  background: var(--badge-zombie-bg);
+  color: var(--badge-zombie-fg);
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+.lock-pill:hover {
+  background: #1f3d22;
+}
+
+.lock-pill:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lock-pill {
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
 }
 
 .steps {

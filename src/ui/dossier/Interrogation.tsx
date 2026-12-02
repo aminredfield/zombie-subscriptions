@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { tame, undo, undoRecord, zombify } from '../../monsters/monsterStore.js';
 import { weaponFor, type Monster, type Weapon } from '../../monsters/Monster.js';
 import { formatMoney } from '../../utils/currency.js';
+import { CandleArt } from '../art/CandleArt.js';
 import { dossierView } from '../uiState.js';
 
 const WEAPON_PHRASE: Record<Weapon, string> = {
@@ -83,6 +84,7 @@ export function Interrogation({ monster }: { monster: Monster }) {
 
   return (
     <section class="interrogation" aria-labelledby="interrogation-title">
+      <CandleArt />
       <h3 id="interrogation-title" ref={headingRef} tabIndex={-1}>
         {state === 'dormant' ? words.question : STATE_HEADING[state]}
       </h3>

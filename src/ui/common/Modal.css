@@ -7,7 +7,19 @@
   justify-content: center;
   padding: var(--space-3);
   background: var(--color-backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop {
+    animation: fade-in 0.2s var(--ease-out) both;
+  }
+
+  .modal {
+    animation: dialog-in 0.22s var(--ease-out) both;
+  }
 }
 
 .modal {
@@ -20,7 +32,7 @@
   color: var(--color-text);
 }
 
-.modal:focus {
+.modal:focus:not(:focus-visible) {
   outline: none;
 }
 

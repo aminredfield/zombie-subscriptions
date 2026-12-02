@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Download, Page } from '@playwright/test';
 import { test, expect } from './guard.js';
-import { expectNoHorizontalScroll, grave, gravesRisen, savedCounter, startDemo } from './helpers.js';
+import { animationsSettled, expectNoHorizontalScroll, grave, gravesRisen, savedCounter, startDemo } from './helpers.js';
 
 /** Today's date the way the letters write it. The browser and the test share the machine clock. */
 const longToday = (): string =>
@@ -219,6 +219,7 @@ test.describe('kill kit at 375 px', () => {
     await grave(page, 'Haunt & Stream').click();
     const chart = page.getByRole('img', { name: /Price history/ });
     await expect(chart).toBeVisible();
+    await animationsSettled(page);
     const sizes = await chart.evaluate((svg) => {
       const block = svg.closest('.explain__block');
       const style = block ? getComputedStyle(block) : null;

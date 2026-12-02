@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { KillKit } from './KillKit.js';
 import { COPY_UNAVAILABLE_MESSAGE } from './clipboard.js';
 import { getMonster, resetHunt, startHunt, zombify } from '../../monsters/monsterStore.js';
@@ -154,6 +154,65 @@ describe('KillKit letters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download cancellation letter (.txt)' }));
     const link = clicks.mock.contexts[0] as HTMLAnchorElement | undefined;
     expect(link?.download).toBe('cancellation-letter-haunt-stream.txt');
+  });
+});
+
+describe('KillKit step checklist', () => {
+  const stepTitles = (): string[] =>
+    [...document.querySelectorAll('.kit-step__title')].map((h) => h.textContent ?? '');
+  const progress = (): string => document.querySelector('.kit__progress')?.textContent ?? '';
+
+  it('shows every section as a numbered step that starts open and not done', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
+    expect(stepTitles()).toEqual([
+      'First, find out who is charging you',
+      'How to cancel (general steps)',
+      'Fill in the letters',
+      'Cancellation letter',
+      'Dispute message',
+    ]);
+    for (const d of document.querySelectorAll('details.kit-step__details')) expect((d as HTMLDetailsElement).open).toBe(true);
+    expect(progress()).toBe('0 of 5 steps done');
+    expect(document.querySelector('ol.kit__checklist')).not.toBeNull();
+  });
+
+  it('each step has a Done checkbox named after the step', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Wraith Reads' }));
+    expect(screen.getByRole('checkbox', { name: 'Done: How to cancel' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Done: Cancellation letter' })).toBeTruthy();
+  });
+
+  it('ticking a step marks it done, collapses it and counts it; unticking opens it again', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Wraith Reads' }));
+    const box = screen.getByRole('checkbox', { name: 'Done: How to cancel' });
+    const step = box.closest('.kit-step');
+    const details = step?.querySelector('details');
+    fireEvent.click(box);
+    expect((box as HTMLInputElement).checked).toBe(true);
+    expect(step?.classList.contains('kit-step--done')).toBe(true);
+    expect(details?.open).toBe(false);
+    expect(progress()).toBe('1 of 4 steps done');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Fill in the letters' }));
+    expect(progress()).toBe('2 of 4 steps done');
+    fireEvent.click(box);
+    expect(details?.open).toBe(true);
+    expect(progress()).toBe('1 of 4 steps done');
+  });
+
+  it('ticks are kept in memory only: nothing is written to storage', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    kitFor(mkCharge({ id: 'a', merchant: 'Wraith Reads' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: How to cancel' }));
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('a fresh kit starts with nothing ticked', () => {
+    kitFor(mkCharge({ id: 'a', merchant: 'Wraith Reads' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: How to cancel' }));
+    cleanup();
+    resetHunt();
+    kitFor(mkCharge({ id: 'b', merchant: 'Wraith Reads' }));
+    expect(progress()).toBe('0 of 4 steps done');
   });
 });
 

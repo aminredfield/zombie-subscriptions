@@ -8,9 +8,9 @@
   min-width: 0;
 }
 
-.dossier h2:focus,
-.dossier h3:focus,
-.dossier p:focus {
+.dossier h2:focus:not(:focus-visible),
+.dossier h3:focus:not(:focus-visible),
+.dossier p:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -54,7 +54,54 @@
 
 .chart-wrap {
   width: 100%;
-  max-width: 32rem;
+}
+
+.chart__line {
+  stroke-dasharray: 1;
+}
+
+.chart__rise {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart__line {
+    animation: line-draw 0.7s var(--ease-out) 0.15s both;
+  }
+
+  .chart__rise {
+    animation: rise-pulse 0.9s var(--ease-out) 0.8s 1 both;
+  }
+}
+
+/* The candle on the interrogation card. */
+.interrogation {
+  position: relative;
+}
+
+.interrogation > .candle + * {
+  margin-top: 0;
+  padding-right: 2.5rem;
+}
+
+.candle {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  pointer-events: none;
+}
+
+.candle__flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .candle__flame {
+    animation: candle-flicker 1.3s ease-in-out infinite;
+  }
 }
 
 .chart {

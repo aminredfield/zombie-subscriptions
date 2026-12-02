@@ -143,6 +143,18 @@ pre {
   cursor: not-allowed;
 }
 
+.btn:active:not([disabled]) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition:
+      transform var(--dur-ui) var(--ease-out),
+      border-color var(--dur-ui) linear;
+  }
+}
+
 .link-button {
   padding: 0;
   border: 0;

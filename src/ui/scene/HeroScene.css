@@ -1,0 +1,23 @@
+.hero-scene {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.hero-scene__cone,
+.hero-scene__halo {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scene__cone,
+  .hero-scene__halo {
+    animation: lantern-flicker 1.8s ease-in-out infinite;
+  }
+
+  .hero-scene__fog {
+    animation: mist-sway 9s ease-in-out infinite alternate;
+  }
+}

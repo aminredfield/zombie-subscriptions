@@ -15,7 +15,8 @@ function useWidth(ref: { current: HTMLElement | null }): number {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = (): void => setWidth(Math.floor(el.getBoundingClientRect().width));
+    // clientWidth ignores transforms, so the dialog's entrance scale does not shrink the chart.
+    const measure = (): void => setWidth(Math.floor(el.clientWidth));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
@@ -69,6 +70,8 @@ export function PriceChart({ points, currency }: PriceChartProps) {
   const line = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.cx.toFixed(1)} ${c.cy.toFixed(1)}`).join(' ');
   const first = coords[0];
   const last = coords[coords.length - 1];
+  /** The first point where the price went up: it pulses once when the chart opens. */
+  const rise = coords.find((c, i) => i > 0 && c.p.minor > (coords[i - 1]?.p.minor ?? c.p.minor));
   const summary = chartSummary(points, currency);
 
   return (
@@ -85,10 +88,20 @@ export function PriceChart({ points, currency }: PriceChartProps) {
         <title>{summary}</title>
         <line x1={PAD.left} x2={W - PAD.right} y1={y(hi)} y2={y(hi)} stroke="#3a4360" stroke-width="1" />
         <line x1={PAD.left} x2={W - PAD.right} y1={y(lo)} y2={y(lo)} stroke="#3a4360" stroke-width="1" />
-        <path d={line} fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        <path
+          class="chart__line"
+          d={line}
+          pathLength="1"
+          fill="none"
+          stroke="#ff8fa3"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
         {coords.map((c) => (
           <circle key={`${c.p.date}-${c.cx}`} cx={c.cx} cy={c.cy} r="3.5" fill="#ffb3c1" />
         ))}
+        {rise && <circle class="chart__rise" cx={rise.cx} cy={rise.cy} r="5" fill="none" stroke="#ffb3c1" stroke-width="2" />}
         {first && (
           <text
             x={first.cx}
