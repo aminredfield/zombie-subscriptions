@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { orderGraves } from './graveOrder.js';
+import { graveSummary, orderGraves } from './graveOrder.js';
 import { toMonster, type HuntState, type Monster } from '../../monsters/Monster.js';
 import { doppelganger, ghost, mkCharge, vampire } from '../../test/factories.js';
 
@@ -72,5 +72,21 @@ describe('orderGraves', () => {
         },
       ),
     );
+  });
+});
+
+describe('graveSummary', () => {
+  it('"7 graves · $X a year at stake" counts every grave and what the haunting ones cost', () => {
+    const all = [m('a', 1000, [vampire()]), m('b', 500), m('c', 2000, [], 'tamed'), m('d', 300, [], 'killed')];
+    expect(graveSummary(all)).toBe('4 graves · $180.00 a year at stake');
+  });
+
+  it('one grave, and nothing left at stake', () => {
+    expect(graveSummary([m('a', 1000, [], 'killed')])).toBe('1 grave · nothing left at stake');
+  });
+
+  it('never adds currencies together', () => {
+    const eur = toMonster(mkCharge({ id: 'e', amount: 1000, currency: 'EUR' }), 'dormant');
+    expect(graveSummary([m('a', 1000), eur])).toBe('2 graves · €120.00 + $120.00 a year at stake');
   });
 });

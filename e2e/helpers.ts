@@ -50,6 +50,15 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(widths.client, 'document clientWidth').toBe(widths.inner);
 }
 
+/** Open a collapsed kill-kit step by its title (only the first step starts open). */
+export async function openKitStep(scope: Locator, title: string): Promise<void> {
+  const details = scope.locator('details.kit-step__details', { has: scope.page().getByRole('heading', { name: title, exact: true }) });
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await details.locator('summary').click();
+  }
+  await expect(details).toHaveAttribute('open', '');
+}
+
 /** The moon's disc never sits behind the title or any other visible text. */
 export async function expectMoonClearOfText(page: Page): Promise<void> {
   const overlaps = await page.evaluate(() => {

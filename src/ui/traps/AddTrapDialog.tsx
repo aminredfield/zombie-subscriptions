@@ -81,29 +81,7 @@ export function AddTrapDialog() {
     <Modal labelledBy={titleId} onClose={close} size="md">
       <form class="stack trap-form" onSubmit={submit} noValidate>
         <h2 id={titleId}>Add a trap</h2>
-        <p>
-          A trap is a free trial that is about to turn into a paid plan. A statement cannot show a trial, so you tell us
-          about it.
-        </p>
-        <section class="trap-form__email stack" aria-labelledby={`${uid}-email-title`}>
-          <h3 id={`${uid}-email-title`}>Paste a signup email</h3>
-          <label for={`${uid}-email`}>Email text (optional)</label>
-          <textarea
-            id={`${uid}-email`}
-            class="field trap-form__paste"
-            rows={4}
-            value={email}
-            onInput={(e) => setEmail(e.currentTarget.value)}
-          />
-          <div>
-            <button type="button" class="btn" onClick={fillFromEmail}>
-              Fill the form from this email
-            </button>
-          </div>
-          <p class="muted" role="status">
-            {notice}
-          </p>
-        </section>
+        <p class="muted">A free trial about to turn into a paid plan. A statement can't show it, so you add it here.</p>
         <div class="trap-form__fields stack">
           <div class="mapping__row">
             <label for={`${uid}-service`}>Service name</label>
@@ -158,9 +136,9 @@ export function AddTrapDialog() {
               {fieldError('currency')}
             </div>
           </div>
-          <fieldset class="choices">
+          <fieldset class="segmented">
             <legend>Billed</legend>
-            <label class="choice">
+            <label class="segmented__option">
               <input
                 type="radio"
                 name={`${uid}-interval`}
@@ -169,7 +147,7 @@ export function AddTrapDialog() {
               />
               <span>Monthly</span>
             </label>
-            <label class="choice">
+            <label class="segmented__option">
               <input
                 type="radio"
                 name={`${uid}-interval`}
@@ -180,7 +158,27 @@ export function AddTrapDialog() {
             </label>
           </fieldset>
         </div>
-        <div class="dialog-actions">
+        <details class="trap-form__email">
+          <summary>Have the signup email? Paste it to fill the form</summary>
+          <div class="stack">
+            <label for={`${uid}-email`}>Email text (optional)</label>
+            <textarea
+              id={`${uid}-email`}
+              class="field trap-form__paste"
+              rows={4}
+              value={email}
+              onInput={(e) => setEmail(e.currentTarget.value)}
+            />
+            <div>
+              <button type="button" class="btn" onClick={fillFromEmail}>
+                Fill the form from this email
+              </button>
+            </div>
+          </div>
+        </details>
+        <p class="muted trap-form__notice" role="status">
+          {notice}
+        </p>        <div class="dialog-actions">
           <button type="submit" class="btn btn--primary">
             Add
           </button>

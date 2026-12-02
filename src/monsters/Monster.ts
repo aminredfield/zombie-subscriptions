@@ -5,6 +5,7 @@
  */
 
 import type { MonsterType, RecurringCharge, Trap } from '../detection/types.js';
+import { cardPaymentLabel } from '../import/merchantKey.js';
 
 /** dormant → tamed | zombie → killed. Zombie is never detected from data. */
 export type HuntState = 'dormant' | 'tamed' | 'zombie' | 'killed';
@@ -57,13 +58,15 @@ export function ghostName(charge: RecurringCharge): string {
     if (raw !== '') counts.set(raw, (counts.get(raw) ?? 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-  return ranked[0]?.[0] ?? charge.merchant;
+  const raw = ranked[0]?.[0] ?? charge.merchant;
+  // A card payment keyed by its merchant id reads as "Card payment · merchant …1882".
+  return cardPaymentLabel(raw) ?? raw;
 }
 
 export function toMonster(charge: RecurringCharge, state: HuntState, trap?: Trap): Monster {
   const types: DisplayType[] = trap ? ['Trap'] : dataTypesOf(charge);
   if (state === 'zombie' || state === 'killed') types.push('Zombie');
-  const name = trap ? trap.service : types.includes('Ghost') ? ghostName(charge) : charge.merchant;
+  const name = trap ? trap.service : types.includes('Ghost') ? ghostName(charge) : (cardPaymentLabel(charge.merchant) ?? charge.merchant);
   return { id: charge.id, name, types, charge, state, ...(trap ? { trap } : {}) };
 }
 

@@ -22,10 +22,13 @@ describe('App flow (jsdom, instant motion)', () => {
       render(<App />);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Zombie Subscriptions');
-      expect(screen.getByText('Drop your statement here')).toBeTruthy();
+      expect(screen.getByText('Or drop your own statement here')).toBeTruthy();
+      expect(screen.getByText(/CSV, Excel or PDF/)).toBeTruthy();
+      expect(screen.queryByText('or use your own statement')).toBeNull();
       const input = screen.getByLabelText<HTMLInputElement>('Choose a file');
       expect(input.type).toBe('file');
       expect(input.getAttribute('accept')).toContain('.csv');
+      for (const ext of ['.txt', '.pdf', '.xlsx', '.xlsm']) expect(input.getAttribute('accept')).toContain(ext);
       expect(screen.getByRole('button', { name: 'Try the haunted demo statement' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Nothing leaves your browser' })).toBeTruthy();
     });
@@ -41,12 +44,12 @@ describe('App flow (jsdom, instant motion)', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('rejects a file that is not .csv or .txt with a clear message', async () => {
+    it('rejects a file that is not a statement format with a clear message', async () => {
       render(<App />);
       const input = screen.getByLabelText('Choose a file');
-      fireEvent.change(input, { target: { files: [new File(['x'], 'statement.pdf', { type: 'application/pdf' })] } });
+      fireEvent.change(input, { target: { files: [new File(['x'], 'statement.docx', { type: 'application/octet-stream' })] } });
       const alert = await screen.findByRole('alert');
-      expect(alert.textContent).toContain('.csv or .txt');
+      expect(alert.textContent).toContain('CSV, Excel (.xlsx) or PDF');
       expect(phase.value).toBe('landing');
     });
 
@@ -76,7 +79,9 @@ describe('App flow (jsdom, instant motion)', () => {
       await startDemo();
       const haunt = screen.getByRole('button', { name: /^Haunt & Stream / });
       expect(within(haunt).getByText('Haunt & Stream')).toBeTruthy();
-      expect(within(haunt).getByText('$9.99 / month')).toBeTruthy();
+      // Calm card: the monthly price lives in the dossier, the billing day only on Doppelganger twins.
+      expect(within(haunt).queryByText('$9.99 / month')).toBeNull();
+      expect(within(haunt).queryByText(/billed on/)).toBeNull();
       expect(within(haunt).getByText('eats $119.88 / year')).toBeTruthy();
       expect(within(haunt).getByText('Vampire')).toBeTruthy();
     });

@@ -5,3 +5,12 @@ test-results/
 playwright-report/
 .DS_Store
 *.local
+
+# Statements are private: never commit real PDFs or spreadsheets.
+*.pdf
+*.xlsx
+*.xlsm
+*.xls
+*.ods
+# ...except synthetic fixtures (fictional data only).
+!src/fixtures/synthetic/**

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Download, Page } from '@playwright/test';
 import { test, expect } from './guard.js';
-import { animationsSettled, expectNoHorizontalScroll, grave, gravesRisen, savedCounter, startDemo } from './helpers.js';
+import { animationsSettled, expectNoHorizontalScroll, grave, gravesRisen, openKitStep, savedCounter, startDemo } from './helpers.js';
 
 /** Today's date the way the letters write it. The browser and the test share the machine clock. */
 const longToday = (): string =>
@@ -45,6 +45,10 @@ test.describe('kill kit', () => {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 
+    // Only the first step starts open; the letters live in later steps.
+    await openKitStep(dialog, 'Fill in the letters');
+    await openKitStep(dialog, 'Cancellation letter');
+    await openKitStep(dialog, 'Dispute message');
     await dialog.getByLabel('Your name').fill('Ada Gravewood');
     await dialog.getByLabel('Last 4 digits of the card').fill('12a');
     await expect(dialog.getByRole('alert').filter({ hasText: '4 digits' })).toBeVisible();
@@ -132,6 +136,7 @@ test.describe('kill kit', () => {
     const end = inDays(5);
     await page.getByRole('button', { name: 'Add a trap' }).click();
     const form = page.getByRole('dialog', { name: 'Add a trap' });
+    await form.getByText('Have the signup email? Paste it to fill the form').click();
     await form
       .getByLabel('Email text (optional)')
       .fill(
@@ -167,6 +172,7 @@ test.describe('kill kit', () => {
     await dialog.getByRole('button', { name: /^Kill it with the key/ }).click();
     await expect(dialog.getByText('Key', { exact: true })).toBeVisible();
 
+    await openKitStep(dialog, 'Reminder');
     const ics = await downloaded(page, () =>
       dialog.getByRole('button', { name: 'Download calendar reminder (.ics)' }).click(),
     );

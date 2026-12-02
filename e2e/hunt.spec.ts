@@ -152,14 +152,14 @@ test.describe('own statements', () => {
     expect(page.url()).toBe('http://localhost:4173/zombie-subscriptions/');
   });
 
-  test('a file that is not csv or txt is refused with a clear message', async ({ page }) => {
+  test('a file that is not a statement format is refused with a clear message', async ({ page }) => {
     await page.goto('./');
     await page.getByLabel('Choose a file').setInputFiles({
-      name: 'statement.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4'),
+      name: 'statement.docx',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from('PK'),
     });
-    await expect(page.getByRole('alert')).toContainText('.csv or .txt');
+    await expect(page.getByRole('alert')).toContainText('CSV, Excel (.xlsx) or PDF');
     await expect(page.getByRole('button', { name: DEMO_BUTTON })).toBeVisible();
   });
 

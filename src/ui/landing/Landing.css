@@ -51,9 +51,6 @@
   }
 }
 
-.landing__or {
-  font-size: var(--text-sm);
-}
 
 .dropzone {
   display: flex;

@@ -41,6 +41,14 @@ describe('Dossier content', () => {
     expect(screen.getByRole('dialog', { name: 'Wraith Reads' })).toBeTruthy();
   });
 
+  it('keeps every charge behind "Show all N charges", closed at first', () => {
+    open(mkCharge({ id: 'a', dates: ['2026-01-15', '2026-02-15', '2026-03-15', '2026-04-15'] }));
+    const summary = screen.getByText('Show all 4 charges');
+    expect(summary.tagName.toLowerCase()).toBe('summary');
+    expect(summary.closest('details')?.open).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Every charge' })).toBeTruthy();
+  });
+
   it('lists every charge with its date', () => {
     open(mkCharge({ id: 'a', dates: ['2026-01-15', '2026-02-15', '2026-03-15', '2026-04-15'] }));
     const rows = screen.getAllByRole('row');

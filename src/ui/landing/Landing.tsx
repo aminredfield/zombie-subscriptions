@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { beginSession } from '../../monsters/parseSession.js';
+import { beginImportOutcome, beginSession } from '../../monsters/parseSession.js';
 import { HeroScene } from '../scene/HeroScene.js';
 import { privacyOpen } from '../uiState.js';
-import { MESSAGES, readStatementFile } from './fileIntake.js';
+import { ACCEPT, MESSAGES, readStatementFile } from './fileIntake.js';
 import { loadDemoStatement } from './demo.js';
 import './Landing.css';
 
@@ -38,7 +38,8 @@ export function Landing() {
       setError(result.message);
       return;
     }
-    beginSession(result.text);
+    if ('text' in result) beginSession(result.text);
+    else beginImportOutcome(result.outcome);
   }
 
   function onPick(event: JSX.TargetedEvent<HTMLInputElement, Event>): void {
@@ -77,24 +78,22 @@ export function Landing() {
         Try the haunted demo statement
       </button>
 
-      <p class="landing__or muted">or use your own statement</p>
-
       <div
         class={`dropzone${dragging ? ' dropzone--over' : ''}`}
         onDragOver={onDragOver}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <p class="dropzone__title">Drop your statement here</p>
+        <p class="dropzone__title">Or drop your own statement here</p>
         <p id="drop-hint" class="muted">
-          CSV or TXT, up to 5 MB.
+          CSV, Excel or PDF. It is read in this tab and never uploaded.
         </p>
         <label class="btn dropzone__pick">
           <span>{busy ? 'Reading…' : 'Choose a file'}</span>
           <input
             class="sr-only"
             type="file"
-            accept=".csv,.txt,text/csv,text/plain"
+            accept={ACCEPT}
             aria-describedby="drop-hint"
             onChange={onPick}
           />

@@ -1,7 +1,24 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './guard.js';
-import { animationsSettled, grave, gravesRisen, startDemo } from './helpers.js';
+import { animationsSettled, grave, gravesRisen, openKitStep, startDemo } from './helpers.js';
+
+/** The demo with a five-day trap added through the form. */
+async function addTrap(page: Page): Promise<void> {
+  await startDemo(page);
+  await gravesRisen(page);
+  await page.getByRole('button', { name: 'Add a trap' }).click();
+  const form = page.getByRole('dialog', { name: 'Add a trap' });
+  const d = new Date();
+  d.setDate(d.getDate() + 5);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await form.getByLabel('Service name').fill('Vexa Play');
+  await form.getByLabel('Trial ends on').fill(iso);
+  await form.getByLabel('Price after the trial').fill('9.99');
+  await form.getByLabel('Currency').fill('USD');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(grave(page, 'Vexa Play')).toBeVisible();
+}
 
 /** Fail on serious or critical WCAG A/AA violations. */
 async function expectNoSeriousViolations(page: Page, where: string): Promise<void> {
@@ -81,40 +98,43 @@ test.describe('accessibility (axe)', () => {
     await expectNoSeriousViolations(page, 'the report');
   });
 
-  test('add-trap dialog (with errors), trap grave, trap dossier and trap kill kit', async ({ page }) => {
+  test('add-trap dialog, empty and with errors', async ({ page }) => {
     await startDemo(page);
     await gravesRisen(page);
     await page.getByRole('button', { name: 'Add a trap' }).click();
     const form = page.getByRole('dialog', { name: 'Add a trap' });
     await expect(form).toBeVisible();
     await expectNoSeriousViolations(page, 'the add-trap dialog');
+    await form.getByText('Have the signup email? Paste it to fill the form').click();
+    await expect(form.getByLabel('Email text (optional)')).toBeVisible();
+    await expectNoSeriousViolations(page, 'the add-trap dialog with the email open');
     await form.getByRole('button', { name: 'Add' }).click();
     await expect(form.getByRole('alert').first()).toBeVisible();
     await expectNoSeriousViolations(page, 'the add-trap dialog with errors');
-    const d = new Date();
-    d.setDate(d.getDate() + 5);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    await form.getByLabel('Service name').fill('Vexa Play');
-    await form.getByLabel('Trial ends on').fill(iso);
-    await form.getByLabel('Price after the trial').fill('9.99');
-    await form.getByLabel('Currency').fill('USD');
-    await form.getByRole('button', { name: 'Add' }).click();
-    await expect(grave(page, 'Vexa Play')).toBeVisible();
+  });
+
+  test('trap grave and trap dossier', async ({ page }) => {
+    await addTrap(page);
     await animationsSettled(page);
     await expectNoSeriousViolations(page, 'the graveyard with a trap');
     await grave(page, 'Vexa Play').click();
     await expectNoSeriousViolations(page, 'the trap dossier');
+  });
+
+  test('trap kill kit', async ({ page }) => {
+    await addTrap(page);
+    await grave(page, 'Vexa Play').click();
     await page.getByRole('button', { name: /^No/ }).click();
     await page.getByRole('button', { name: /^Kill it with/ }).click();
     await expectNoSeriousViolations(page, 'the trap kill kit');
   });
-
   test('Ghost kill kit (with a last-4 error) and Doppelganger kill kit', async ({ page }) => {
     await startDemo(page);
     await gravesRisen(page);
     await grave(page, 'PMT 009182').click();
     await page.getByRole('button', { name: /^No/ }).click();
     await page.getByRole('button', { name: /^Kill it with/ }).click();
+    await openKitStep(page.getByRole('dialog'), 'Fill in the letters');
     await page.getByLabel('Last 4 digits of the card').fill('12');
     await expectNoSeriousViolations(page, 'the Ghost kill kit with a last-4 error');
     await page.keyboard.press('Escape');

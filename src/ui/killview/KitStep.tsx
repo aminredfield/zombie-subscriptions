@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
 
 export interface KitStepProps {
@@ -6,6 +7,8 @@ export interface KitStepProps {
   title: string;
   done: boolean;
   onDoneChange: (done: boolean) => void;
+  /** Open at first. Only the first step of a kit is; the rest show just their titles. */
+  defaultOpen?: boolean;
   children: ComponentChildren;
 }
 
@@ -14,13 +17,22 @@ export interface KitStepProps {
  * off. The number comes from a CSS counter, so the heading keeps its own text.
  * Ticking a step collapses it; unticking opens it again. Ticks live in memory only.
  */
-export function KitStep({ headingId, title, done, onDoneChange, children }: KitStepProps) {
+export function KitStep({ headingId, title, done, onDoneChange, defaultOpen = false, children }: KitStepProps) {
+  const [open, setOpen] = useState(defaultOpen && !done);
+
   function onChange(event: JSX.TargetedEvent<HTMLInputElement, Event>): void {
-    onDoneChange(event.currentTarget.checked);
+    const checked = event.currentTarget.checked;
+    setOpen(!checked);
+    onDoneChange(checked);
   }
+
   return (
     <li class={`kit-step${done ? ' kit-step--done' : ''}`}>
-      <details class="kit-step__details" open={!done}>
+      <details
+        class="kit-step__details"
+        open={open}
+        onToggle={(e) => setOpen((e.currentTarget).open)}
+      >
         <summary class="kit-step__summary">
           <h4 id={headingId} class="kit-step__title">
             {title}

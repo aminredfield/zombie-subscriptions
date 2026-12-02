@@ -24,6 +24,14 @@ zombie-subscriptions/
 │   │   ├── parseCsv.ts         # entry point; returns Transaction[]
 │   │   └── parseCsv.test.ts
 │   │
+│   ├── import/                 # PDF and Excel statements → a table → CSV text for parseCsv
+│   │   ├── types.ts            # Grid, ImportedTable, NeedsDirectionChoice, NeedsSheetChoice, ImportOutcome
+│   │   ├── headerRow.ts        # header row, header block (currency only, then dropped), column guess
+│   │   ├── merchantKey.ts      # volatile tokens, MID/TID keys, direction phrases, "Card payment · merchant …1882"
+│   │   ├── buildTable.ts       # grid → table (continuation rows, repeated headers), direction groups, CSV
+│   │   ├── pdf/                # lazy chunk: pdf.js loader (worker asset, no eval/fonts/fetch), extract, reconstruct
+│   │   └── xlsx/               # lazy chunk: fflate safe unzip (limits), cells (serial dates), DOMParser reader, sheet choice
+│   │
 │   ├── detection/              # pure functions; input: Transaction[]; output: Charge[]
 │   │   ├── types.ts            # Transaction, RecurringCharge, MonsterType enum
 │   │   ├── groupRecurring.ts   # cluster transactions into recurring charges
@@ -63,7 +71,7 @@ zombie-subscriptions/
 │   │   ├── traps/              # AddTrapDialog (manual entry or pasted signup email)
 │   │   ├── scene/              # NightSky (fixed sky, moon, fog, horizon), HeroScene (landing hill)
 │   │   ├── art/                # hand-made inline SVG: hound, graves, monsters (idle loops, eye glow), weapons, candle, trophy
-│   │   ├── parserDialogs/      # column mapping, date format and sign questions
+│   │   ├── parserDialogs/      # column mapping, date format, sign, direction (PDF/Excel) and sheet questions
 │   │   │
 │   │   ├── landing/
 │   │   │   ├── Landing.tsx     # drop zone + file input + demo button + privacy link
@@ -136,6 +144,7 @@ zombie-subscriptions/
 ## Separation of concerns
 
 - **`parser/`** knows nothing about monsters. It produces `Transaction[]`.
+- **`import/`** turns PDF and Excel files into the CSV text `parser/` already reads. It never keeps the header block (owner, passport, account). `pdf/` and `xlsx/` load lazily; only the small core is in the main bundle.
 - **`detection/`** knows nothing about UI or stores. Pure functions in, `Charge[]` out.
 - **`monsters/`** holds the runtime state machine. It imports from `detection/` but not from `ui/`.
 - **`killkit/`** is a static data layer. It has no dependency on monster state.

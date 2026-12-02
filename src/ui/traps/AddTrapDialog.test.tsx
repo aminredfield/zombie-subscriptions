@@ -34,6 +34,17 @@ describe('AddTrapDialog', () => {
     expect(screen.getByRole('radio', { name: 'Yearly' })).toBeTruthy();
   });
 
+  it('shows the form first; the email paste waits behind a closed disclosure', () => {
+    openDialog();
+    const summary = screen.getByText('Have the signup email? Paste it to fill the form');
+    const disclosure = summary.closest('details');
+    expect(disclosure?.open).toBe(false);
+    const service = field('Service name');
+    expect(service.compareDocumentPosition(disclosure as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('.segmented')).not.toBeNull();
+    expect(screen.getByRole('dialog').querySelectorAll('form > p').length).toBeLessThanOrEqual(2);
+  });
+
   it('fills the form from a pasted email but saves nothing until Add', () => {
     openDialog();
     const end = inDays(5);

@@ -2,13 +2,15 @@ import type { RecurringCharge } from '../../detection/types.js';
 import { formatMoney } from '../../utils/currency.js';
 import { formatDisplayDate } from '../../utils/date.js';
 
-/** Every charge with its date, then the related refunds. */
+/** Every charge with its date (collapsed: "Show all N charges"), then the related refunds. */
 export function ChargeList({ charge, name }: { charge: RecurringCharge; name: string }) {
   const hasOriginal = charge.transactions.some((t) => t.originalAmount !== undefined && t.originalCurrency);
   return (
     <div class="stack">
       <section aria-labelledby="charges-title">
         <h3 id="charges-title">Every charge</h3>
+        <details class="charges-disclosure">
+          <summary>{`Show all ${charge.transactions.length} charge${charge.transactions.length === 1 ? '' : 's'}`}</summary>
         <table class="charges">
           <caption class="sr-only">
             Every charge for {name}, oldest first
@@ -39,6 +41,7 @@ export function ChargeList({ charge, name }: { charge: RecurringCharge; name: st
             ))}
           </tbody>
         </table>
+        </details>
       </section>
 
       {charge.relatedRefunds.length > 0 && (

@@ -1,21 +1,109 @@
 .trap-form h2:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* The signup email: behind a collapsed disclosure, below the form. */
 .trap-form__email {
-  padding: var(--space-4);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-bg-2);
 }
+
+.trap-form__email > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trap-form__email > .stack {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
 .trap-form__paste {
   resize: vertical;
   font-family: inherit;
 }
+
+.trap-form__notice:empty {
+  display: none;
+}
+
+/* Price and currency on one row. */
 .trap-form__row {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: var(--space-3);
 }
+
 .trap-form .form-errors {
   font-size: var(--text-sm);
+}
+
+/* Billed: a compact Monthly / Yearly segmented control (real radios underneath). */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented legend {
+  float: left;
+  margin-right: var(--space-3);
+  padding: 0;
+  font-weight: 600;
+}
+
+.segmented__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6rem;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented__option + .segmented__option {
+  margin-left: calc(-1 * var(--space-3) - 2px);
+}
+
+.segmented__option:first-of-type {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.segmented__option:last-of-type {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.segmented__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmented__option:has(input:checked) {
+  z-index: 1;
+  border-color: var(--color-accent);
+  background: var(--badge-zombie-bg);
+  color: var(--badge-zombie-fg);
+}
+
+.segmented__option:has(input:focus-visible) {
+  z-index: 2;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }

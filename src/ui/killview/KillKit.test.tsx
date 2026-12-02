@@ -162,7 +162,7 @@ describe('KillKit step checklist', () => {
     [...document.querySelectorAll('.kit-step__title')].map((h) => h.textContent ?? '');
   const progress = (): string => document.querySelector('.kit__progress')?.textContent ?? '';
 
-  it('shows every section as a numbered step that starts open and not done', () => {
+  it('shows every section as a numbered step; only the first starts open', () => {
     kitFor(mkCharge({ id: 'a', merchant: 'Pmt', rawDescriptor: 'PMT 009182', monsters: [ghost()] }));
     expect(stepTitles()).toEqual([
       'First, find out who is charging you',
@@ -171,7 +171,8 @@ describe('KillKit step checklist', () => {
       'Cancellation letter',
       'Dispute message',
     ]);
-    for (const d of document.querySelectorAll('details.kit-step__details')) expect((d as HTMLDetailsElement).open).toBe(true);
+    const open = [...document.querySelectorAll<HTMLDetailsElement>('details.kit-step__details')].map((d) => d.open);
+    expect(open).toEqual([true, false, false, false, false]);
     expect(progress()).toBe('0 of 5 steps done');
     expect(document.querySelector('ol.kit__checklist')).not.toBeNull();
   });

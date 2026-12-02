@@ -1,5 +1,5 @@
 import { primaryType, type Monster } from '../../monsters/Monster.js';
-import { formatMoney, formatPerPeriod } from '../../utils/currency.js';
+import { formatMoney } from '../../utils/currency.js';
 import type { ArtKind } from '../art/MonsterArt.js';
 import { MonsterArt } from '../art/MonsterArt.js';
 import { TypeBadge, type BadgeKind } from '../common/TypeBadge.js';
@@ -22,7 +22,8 @@ function billedOn(monster: Monster): string {
 
 /**
  * One grave: a tombstone button that opens the dossier. Its accessible name is its own visible
- * text (name, amount, annual cost, badges), so the label always matches what is on screen.
+ * text (name, annual cost, badges; the billing day for Doppelganger twins), so the label
+ * always matches what is on screen. The monthly price is in the dossier.
  */
 export function GraveRow({ monster, sleeping = false }: { monster: Monster; sleeping?: boolean }) {
   const { charge, state, types, trap } = monster;
@@ -39,10 +40,14 @@ export function GraveRow({ monster, sleeping = false }: { monster: Monster; slee
       <span class="grave__crack" aria-hidden="true" />
       <MonsterArt kind={art} size={sleeping ? 64 : 96} class="grave__art" />
       <span class="grave__name">{monster.name}</span>{' '}
-      <span class="grave__billing">
-        {trap ? formatCountdown(daysUntil(trap.trialEndDate, new Date())) : billedOn(monster)}
-      </span>{' '}
-      <span class="grave__amount">{formatPerPeriod(charge.latestAmount, charge.currency, charge.interval)}</span>{' '}
+      {/* Calm card: the billing day only where it tells twins apart; a trap's countdown is its whole story. */}
+      {(trap || types.includes('Doppelganger')) && (
+        <>
+          <span class="grave__billing">
+            {trap ? formatCountdown(daysUntil(trap.trialEndDate, new Date())) : billedOn(monster)}
+          </span>{' '}
+        </>
+      )}
       <span class="grave__annual">
         {state === 'killed' ? `saved ${annual} / year` : trap ? `would cost ${annual} / year` : `eats ${annual} / year`}
       </span>{' '}

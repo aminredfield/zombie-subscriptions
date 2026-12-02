@@ -7,7 +7,7 @@ import { reducedMotion, useSkip } from '../common/motion.js';
 import { useFocusOnMount } from '../common/useFocusOnMount.js';
 import { startOver, trapDialogOpen } from '../uiState.js';
 import { GraveRow } from './GraveRow.js';
-import { orderGraves } from './graveOrder.js';
+import { graveSummary, orderGraves } from './graveOrder.js';
 import { Hud } from './Hud.js';
 import { SkippedRows } from './SkippedRows.js';
 import './Graveyard.css';
@@ -73,16 +73,25 @@ export function Graveyard() {
   return (
     <section class="graveyard" aria-labelledby="graveyard-title">
       <Hud />
-      <h2 id="graveyard-title" ref={heading} tabIndex={-1}>
-        The graveyard
-      </h2>
-      <SkippedRows />
-      <div>
-        <button type="button" id="add-trap-button" class="btn" onClick={() => (trapDialogOpen.value = true)}>
+      <div class="graveyard__head">
+        <h2 id="graveyard-title" ref={heading} tabIndex={-1}>
+          The graveyard
+        </h2>
+        <button
+          type="button"
+          id="add-trap-button"
+          class="btn btn--small"
+          onClick={() => (trapDialogOpen.value = true)}
+        >
           Add a trap
         </button>
-        <p class="muted trap-hint">Found a free trial that is about to turn into a paid plan? Add it by hand.</p>
       </div>
+      {total > 0 && (
+        <p class="graveyard__summary" data-testid="graveyard-summary">
+          {graveSummary(all)}
+        </p>
+      )}
+      <SkippedRows />
       {total === 0 ? (
         <div class="empty stack">
           <MonsterArt kind="Dormant" size={96} />
@@ -97,10 +106,6 @@ export function Graveyard() {
         </div>
       ) : (
         <>
-          <p class="muted">
-            {total === 1 ? '1 recurring charge' : `${total} recurring charges`} found. Open a grave to see its
-            dossier.
-          </p>
           <p class="sr-only" role="status">
             {revealed >= total ? 'All graves have risen.' : ''}
           </p>

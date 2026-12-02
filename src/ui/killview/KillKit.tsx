@@ -260,11 +260,12 @@ export function KillKit({ monster }: { monster: Monster }) {
         {doneCount} of {steps.length} steps done
       </p>
       <ol class="kit__checklist">
-        {steps.map((step) => (
+        {steps.map((step, index) => (
           <KitStep
             key={step.key}
             headingId={step.headingId}
             title={step.title}
+            defaultOpen={index === 0}
             done={done.has(step.key)}
             onDoneChange={(value) => setDone(toggled(done, step.key, value))}
           >

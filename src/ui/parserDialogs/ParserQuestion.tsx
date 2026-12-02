@@ -1,7 +1,9 @@
-import { answerQuestion, question } from '../../monsters/parseSession.js';
+import { answerDirection, answerQuestion, answerSheet, question } from '../../monsters/parseSession.js';
 import { startOver } from '../uiState.js';
 import { ColumnMappingDialog } from './ColumnMappingDialog.js';
 import { DateFormatDialog } from './DateFormatDialog.js';
+import { DirectionDialog } from './DirectionDialog.js';
+import { SheetChoiceDialog } from './SheetChoiceDialog.js';
 import { SignChoiceDialog } from './SignChoiceDialog.js';
 
 /**
@@ -35,6 +37,12 @@ export function ParserQuestion() {
           onSubmit={(amountSign) => answerQuestion({ amountSign })}
           onCancel={startOver}
         />
+      )}
+      {q?.kind === 'NeedsDirectionChoice' && (
+        <DirectionDialog question={q} onSubmit={answerDirection} onCancel={startOver} />
+      )}
+      {q?.kind === 'NeedsSheetChoice' && (
+        <SheetChoiceDialog question={q} onSubmit={answerSheet} onCancel={startOver} />
       )}
     </>
   );
