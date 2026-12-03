@@ -124,5 +124,5 @@ Web, Crew, custom agents, MCP servers, powers.
 
 ## Numbers at submission time
 - 6 specs, 6 steering docs, 3 agent hooks in `.kiro/`.
-- 830 unit, component and property tests (Vitest + fast-check); 49 Playwright e2e tests with axe.
+- 835 unit, component and property tests (Vitest + fast-check); 50 Playwright e2e tests with axe.
 - Main JS bundle about 51 KB gzip; PDF and Excel readers load only when such a file is chosen.
